@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { apiFetch, inr } from '@/lib/api'
+import { Button } from '@/components/ui/button'
 
 type ScoreResult = {
   risk_score: number
@@ -24,19 +25,11 @@ type Registry = {
 }
 
 const BAND_STYLE: Record<string, string> = {
-  low: 'bg-emerald-100 text-emerald-800',
-  medium: 'bg-amber-100 text-amber-800',
-  high: 'bg-rose-100 text-rose-800',
+  low: 'bg-[var(--color-accent-soft)] text-[var(--color-ink)] border border-[var(--color-accent)]/30',
+  medium: 'bg-[var(--color-warning-soft)] text-[var(--color-warning-ink)] border border-[var(--color-warning)]/30',
+  high: 'bg-[var(--color-danger-soft)] text-[var(--color-danger-ink)] border border-[var(--color-danger)]/30',
 }
 
-/**
- * Rejection Shield — pre-claim defence plus Saarthi's own rejection registry.
- *
- * IRDAI holds no data on WHY claims are denied; the known themes are
- * non-disclosure, exclusions and procedural mistakes. This component scores
- * the claim against those themes before filing, and after a rejection records
- * the reason into the registry that every other family's defence learns from.
- */
 export function RejectionShield({ caseId }: { caseId: string }) {
   const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [score, setScore] = useState<ScoreResult | null>(null)
@@ -81,18 +74,20 @@ export function RejectionShield({ caseId }: { caseId: string }) {
     }
   }
 
-  const field = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm'
+  const field =
+    'mt-1 w-full rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 text-sm text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2'
 
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Rejection Shield</h2>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-600">Pre-claim defence</span>
+          <h2 className="text-sm font-bold text-[var(--color-ink)]">Rejection Shield</h2>
+          <span className="rounded-[var(--radius-pill)] bg-[var(--color-paper-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-ink-2)] border border-[var(--color-rule-subtle)]">
+            Pre-claim defence
+          </span>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
-          IRDAI holds no data on why claims are denied. The known themes — non-disclosure, exclusions, procedural
-          mistakes — are scored here before you file, so the rejection never happens.
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          IRDAI holds no data on why claims are denied. The common triggers — non-disclosure, exclusions, procedural mistakes — are scored here before you file.
         </p>
         <ul className="mt-3 space-y-2">
           {[
@@ -104,29 +99,38 @@ export function RejectionShield({ caseId }: { caseId: string }) {
             ['original_bills', 'Original bills, prescriptions and discharge summary in hand'],
           ].map(([key, label]) => (
             <li key={key}>
-              <label className="flex items-start gap-2 text-xs text-slate-700">
-                <input type="checkbox" className="mt-0.5" checked={!!checks[key]}
-                  onChange={(e) => setChecks({ ...checks, [key]: e.target.checked })} />
+              <label className="flex items-start gap-2 text-xs text-[var(--color-ink-2)]">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 rounded border-[var(--color-rule)] accent-[var(--color-accent)]"
+                  checked={!!checks[key]}
+                  onChange={(e) => setChecks({ ...checks, [key]: e.target.checked })}
+                />
                 {label}
               </label>
             </li>
           ))}
         </ul>
-        <button type="button" disabled={busy} onClick={runScore}
-          className="mt-4 w-full rounded-xl bg-indigo-700 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-40">
-          {busy ? 'Scoring…' : 'Score the rejection risk'}
-        </button>
+
+        <Button
+          type="button"
+          disabled={busy}
+          onClick={runScore}
+          className="mt-4 w-full"
+        >
+          {busy ? 'Scoring…' : 'Score rejection risk'}
+        </Button>
 
         {score && (
-          <div className="mt-4 rounded-xl bg-slate-50 p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-slate-700">{score.headline}</p>
-              <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${BAND_STYLE[score.band]}`}>
+          <div className="mt-4 rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[var(--color-ink)]">{score.headline}</p>
+              <span className={`rounded-[var(--radius-pill)] px-2.5 py-0.5 text-xs font-bold font-mono ${BAND_STYLE[score.band]}`}>
                 risk {score.risk_score}/100
               </span>
             </div>
             {score.fixes.length > 0 && (
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-slate-600">
+              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--color-ink-2)]">
                 {score.fixes.map((f, i) => <li key={i}>{f}</li>)}
               </ul>
             )}
@@ -134,15 +138,14 @@ export function RejectionShield({ caseId }: { caseId: string }) {
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h3 className="text-sm font-semibold text-slate-900">Was a claim rejected? Record it.</h3>
-        <p className="mt-1 text-xs text-slate-500">
-          Insurers don&apos;t have to explain rejections to the regulator — so Saarthi keeps the registry itself.
-          Your entry (anonymised in the aggregate) sharpens every family&apos;s defence.
+      <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h3 className="text-sm font-bold text-[var(--color-ink)]">Was a claim rejected? Record it</h3>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          Insurers do not publish rejection details openly. Saarthi maintains this registry so each recorded denial strengthens advice for other families.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor="rs-reason" className="text-xs font-medium text-slate-700">Reason the insurer gave</label>
+            <label htmlFor="rs-reason" className="text-xs font-medium text-[var(--color-ink-2)]">Reason given by insurer</label>
             <select id="rs-reason" className={field} value={rejForm.reason_code}
               onChange={(e) => setRejForm({ ...rejForm, reason_code: e.target.value })}>
               <option value="non_disclosure">Non-disclosure of pre-existing condition</option>
@@ -154,57 +157,64 @@ export function RejectionShield({ caseId }: { caseId: string }) {
             </select>
           </div>
           <div>
-            <label htmlFor="rs-insurer" className="text-xs font-medium text-slate-700">Insurer</label>
+            <label htmlFor="rs-insurer" className="text-xs font-medium text-[var(--color-ink-2)]">Insurer name</label>
             <input id="rs-insurer" className={field} value={rejForm.insurer}
               onChange={(e) => setRejForm({ ...rejForm, insurer: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="rs-amount" className="text-xs font-medium text-slate-700">Amount denied (₹)</label>
-            <input id="rs-amount" type="number" min={0} className={field} value={rejForm.amount_denied}
+            <label htmlFor="rs-amount" className="text-xs font-medium text-[var(--color-ink-2)]">Amount denied (₹)</label>
+            <input id="rs-amount" type="number" min={0} className={`${field} font-mono`} value={rejForm.amount_denied}
               onChange={(e) => setRejForm({ ...rejForm, amount_denied: e.target.value })} />
           </div>
           <div>
-            <label htmlFor="rs-notes" className="text-xs font-medium text-slate-700">What exactly did they say?</label>
+            <label htmlFor="rs-notes" className="text-xs font-medium text-[var(--color-ink-2)]">Exact reason text / notes</label>
             <input id="rs-notes" className={field} value={rejForm.notes}
               onChange={(e) => setRejForm({ ...rejForm, notes: e.target.value })} />
           </div>
         </div>
-        <button type="button" disabled={busy} onClick={recordRejection}
-          className="mt-3 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-40">
-          {busy ? 'Recording…' : 'Record the rejection'}
-        </button>
-        {saved && <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Defence for next time: {saved}</p>}
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={recordRejection}
+          className="mt-3"
+        >
+          {busy ? 'Recording…' : 'Record rejection'}
+        </Button>
+        {saved && <p className="mt-2 text-xs font-medium text-[var(--color-accent-deep)]">Defence guidance saved: {saved}</p>}
       </div>
 
       {registry && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-slate-900">The registry so far</h3>
+        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Community rejection registry</h3>
           <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[10px] font-semibold uppercase text-slate-500">Rejections recorded</p>
-              <p className="text-lg font-bold text-slate-900">{registry.aggregate.total_recorded}</p>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Rejections recorded</p>
+              <p className="text-lg font-bold font-mono text-[var(--color-ink)]">{registry.aggregate.total_recorded}</p>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-[10px] font-semibold uppercase text-slate-500">Money denied</p>
-              <p className="text-lg font-bold text-slate-900">{inr(registry.aggregate.total_amount_denied)}</p>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Money denied</p>
+              <p className="text-lg font-bold font-mono text-[var(--color-ink)]">{inr(registry.aggregate.total_amount_denied)}</p>
             </div>
           </div>
           {registry.aggregate.total_recorded > 0 && (
-            <ul className="mt-3 space-y-1 text-xs text-slate-600">
+            <ul className="mt-3 space-y-1 text-xs text-[var(--color-ink-2)]">
               {Object.entries(registry.aggregate.by_reason).map(([code, n]) => (
-                <li key={code} className="flex justify-between rounded-lg bg-slate-50 px-3 py-1.5">
+                <li key={code} className="flex justify-between rounded-[var(--radius-sm)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-3 py-1.5">
                   <span>{registry.aggregate.taxonomy[code]?.label ?? code}</span>
-                  <span className="font-semibold">{n}</span>
+                  <span className="font-semibold font-mono">{n}</span>
                 </li>
               ))}
             </ul>
           )}
-          <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50 p-3">
-            <p className="text-xs font-semibold text-indigo-900">If it happens anyway — the escalation ladder</p>
-            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs text-indigo-800">
+          <div className="mt-3 rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3.5">
+            <p className="text-xs font-semibold text-[var(--color-ink)]">Escalation ladder if denied</p>
+            <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs text-[var(--color-ink-2)]">
               {registry.escalation.map((e) => (
                 <li key={e.level}>
-                  <span className="font-semibold">{e.channel}:</span> {e.detail} <span className="text-indigo-400">({e.citation})</span>
+                  <span className="font-semibold">{e.channel}:</span> {e.detail} <span className="text-[var(--color-muted)] font-mono">({e.citation})</span>
                 </li>
               ))}
             </ol>

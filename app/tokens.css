@@ -1,0 +1,49 @@
+/* Hallmark · shape: app screen · theme: Dose · deal: manual · v2.0.0 */
+:root {
+  --color-paper: oklch(97.6% 0.011 88);
+  --color-paper-2: oklch(96.5% 0.02 160);
+  --color-paper-3: oklch(93% 0.036 160);
+  --color-surface-white: oklch(100% 0 0);
+
+  --color-ink: oklch(21% 0.025 170);
+  --color-ink-2: oklch(31% 0.02 170);
+  --color-muted: oklch(49% 0.024 165);
+  --color-rule: oklch(86.5% 0.022 140);
+  --color-rule-subtle: oklch(92% 0.015 140);
+
+  --color-accent: oklch(50% 0.13 160);
+  --color-accent-deep: oklch(42% 0.11 162);
+  --color-accent-soft: oklch(88% 0.08 160);
+  --color-accent-ink: oklch(99% 0.006 160);
+  --color-focus: oklch(45% 0.14 160);
+
+  /* Semantic status colors (non-decorative) */
+  --color-danger: oklch(52% 0.18 25);
+  --color-danger-soft: oklch(95% 0.04 25);
+  --color-danger-ink: oklch(30% 0.15 25);
+  --color-warning: oklch(65% 0.15 75);
+  --color-warning-soft: oklch(95% 0.05 75);
+  --color-warning-ink: oklch(35% 0.12 75);
+
+  --light: oklch(99.4% 0.016 84);
+  --glint: oklch(100% 0 0);
+
+  --font-display: var(--font-schibsted, "Schibsted Grotesk", system-ui, sans-serif);
+  --font-body: var(--font-instrument, "Instrument Sans", system-ui, sans-serif);
+  --font-mono: var(--font-dm-mono, "DM Mono", ui-monospace, monospace);
+
+  --radius-card: 14px;
+  --radius-input: 10px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+
+  --shadow-card: 0 1px 3px oklch(21% 0.025 170 / 0.06), 0 6px 16px -6px oklch(21% 0.025 170 / 0.08);
+  --shadow-lift: 0 2px 6px oklch(21% 0.025 170 / 0.08), 0 12px 24px -8px oklch(21% 0.025 170 / 0.12);
+
+  --tracking-display: -0.02em;
+  --display-weight: 700;
+
+  --dur-micro: 120ms;
+  --dur-short: 180ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

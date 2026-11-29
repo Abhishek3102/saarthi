@@ -31,28 +31,29 @@ const TABS = [
 
 export default function CaseLayout({
   children,
-  params,
 }: {
   children: React.ReactNode
   params: Promise<{ id: string }>
 }) {
   const pathname = usePathname()
-  // Next 16: params is a promise in server components; in client layout we
-  // read the id from the pathname instead to keep this component simple.
   const id = pathname.split('/')[2] || ''
   const { data: caseData } = useCase(id)
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-gradient-to-br from-indigo-700 to-indigo-900 p-5 text-white">
-        <p className="text-xs font-semibold uppercase tracking-wide text-indigo-200">Case</p>
-        <h1 className="mt-0.5 text-xl font-bold">{caseData?.patient_name ?? 'Loading…'}</h1>
-        <p className="mt-0.5 text-xs text-indigo-200">
-          {caseData?.hospital_name || 'Hospital not set'}{caseData?.diagnosis ? ` · ${caseData.diagnosis}` : ''}
+      <div className="rounded-[var(--radius-card)] bg-[var(--color-ink)] p-5 text-[var(--color-paper)] shadow-[var(--shadow-card)]">
+        <span className="inline-block rounded-[var(--radius-pill)] bg-[var(--color-ink-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-paper-2)] font-mono">
+          Case file
+        </span>
+        <h1 className="mt-1 text-xl font-bold tracking-tight text-[var(--color-paper)]">
+          {caseData?.patient_name ?? 'Loading case…'}
+        </h1>
+        <p className="mt-0.5 text-xs text-[var(--color-muted)]">
+          {caseData?.hospital_name || 'Hospital unassigned'}{caseData?.diagnosis ? ` · ${caseData.diagnosis}` : ''}
         </p>
       </div>
 
-      <nav className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Case stages">
+      <nav className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Case journey tabs">
         {TABS.map((t) => {
           const href = `/case/${id}/${t.slug}`
           const active = pathname === href
@@ -60,8 +61,10 @@ export default function CaseLayout({
             <Link
               key={t.slug}
               href={href}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+              className={`whitespace-nowrap rounded-[var(--radius-pill)] px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] ${
+                active
+                  ? 'bg-[var(--color-ink)] text-[var(--color-paper)]'
+                  : 'border border-[var(--color-rule)] bg-[var(--color-surface-white)] text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]'
               }`}
             >
               {t.label}

@@ -37,93 +37,96 @@ export default function PrivacyPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Privacy Control Centre</h1>
-        <p className="mt-1 text-sm text-slate-500">See every field that left your vault, when, and why. Revoke or wipe anytime.</p>
+        <h1 className="text-xl font-bold tracking-tight text-[var(--color-ink)]">Privacy Control Centre</h1>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          Audit every field processed, review cryptographic commitments, and revoke consent or wipe data anytime.
+        </p>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">How Saarthi handles your data</h2>
-        <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
-          <li>· Aadhaar, PAN, phone, email, policy numbers and names are masked <span className="font-semibold">before</span> any AI call.</li>
-          <li>· The AI reads only redacted text and only to explain — all amounts come from the tested rules engine.</li>
-          <li>· Every disclosure is logged with a SHA-256 commitment; anchors go to Ethereum Sepolia when configured.</li>
-          <li>· Delete-on-request (DPDP): one button wipes all cases, documents and logs.</li>
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-sm font-bold text-[var(--color-ink)]">How Saarthi protects your data</h2>
+        <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--color-ink-2)]">
+          <li>· Aadhaar, PAN, phone numbers, policy IDs, and patient names are masked <span className="font-semibold text-[var(--color-ink)]">before</span> external AI calls.</li>
+          <li>· AI models assist with explanatory text only; authoritative amounts and rules are calculated by deterministic Python code.</li>
+          <li>· Every disclosure is logged with a SHA-256 commitment hash and optional Ethereum Sepolia anchor.</li>
+          <li>· Data wipe: deletes cases, child records, and audit logs associated with your profile.</li>
         </ul>
         {ai && (
-          <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-            Google Gemini: {ai.gateway_configured ? 'connected' : 'not configured (sample fallback active)'} · {ai.policy}
+          <p className="mt-3 rounded-[var(--radius-sm)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-3 py-2 text-xs text-[var(--color-muted)]">
+            AI Service: {ai.gateway_configured ? 'connected' : 'not configured (sample fallback active)'} · {ai.policy}
           </p>
         )}
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-slate-900">Consent grants</h2>
+        <h2 className="mb-2 text-sm font-bold text-[var(--color-ink)]">Active consent grants</h2>
         <div className="space-y-2">
           {consents?.map((c) => (
-            <div key={c.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div key={c.id} className="flex items-center justify-between rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-4 py-3 shadow-[var(--shadow-card)]">
               <div>
-                <p className="text-sm font-medium text-slate-800">{c.purpose}</p>
-                <p className="text-xs text-slate-400">{new Date(c.granted_at).toLocaleString('en-IN')}</p>
+                <p className="text-sm font-semibold text-[var(--color-ink)]">{c.purpose}</p>
+                <p className="text-xs text-[var(--color-muted)] font-mono">{new Date(c.granted_at).toLocaleString('en-IN')}</p>
               </div>
               {c.granted ? (
-                <button
-                  type="button"
-                  className="rounded-full border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                <Button
+                  variant="destructive"
+                  size="xs"
                   onClick={async () => {
                     await apiFetch('/api/privacy/consents', { method: 'POST', body: JSON.stringify({ purpose: c.purpose, granted: false }) })
                     await mutateConsents()
                   }}
                 >
                   Revoke
-                </button>
+                </Button>
               ) : (
-                <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">Revoked</span>
+                <span className="text-xs text-[var(--color-muted)]">Revoked</span>
               )}
             </div>
           ))}
-          {consents && consents.length === 0 && <p className="text-sm text-slate-400">No consents recorded yet.</p>}
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-slate-900">Disclosure audit trail</h2>
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          {logs && logs.length === 0 && <p className="p-4 text-sm text-slate-400">Nothing has been shared yet.</p>}
+        <h2 className="mb-2 text-sm font-bold text-[var(--color-ink)]">Audit trail</h2>
+        <div className="space-y-2">
           {logs?.map((l) => (
-            <div key={l.id} className="border-b border-slate-100 px-4 py-3 last:border-0">
+            <div key={l.id} className="rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-4 text-xs shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-slate-800">{l.action.replaceAll('_', ' ')}</p>
-                <span className="text-[11px] text-slate-400">{new Date(l.consent_timestamp).toLocaleString('en-IN')}</span>
+                <span className="font-bold text-[var(--color-ink)]">{l.action}</span>
+                <span className="text-[var(--color-muted)] font-mono">{new Date(l.consent_timestamp).toLocaleString('en-IN')}</span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">Purpose: {l.purpose}</p>
+              <p className="mt-1 text-[var(--color-ink-2)]">Purpose: {l.purpose}</p>
               {l.fields_shared.length > 0 && (
-                <p className="mt-1 text-xs text-amber-700">Fields shared: {l.fields_shared.join(', ')}</p>
+                <p className="mt-0.5 text-[var(--color-muted)]">Fields: {l.fields_shared.join(', ')}</p>
               )}
-              {l.current_hash && (
-                <p className="mt-1 break-all font-mono text-[10px] text-slate-400">
-                  commitment {l.current_hash.slice(0, 24)}…{l.sepolia_tx_hash ? ` · sepolia ${l.sepolia_tx_hash.slice(0, 14)}…` : ' · demo anchor'}
-                </p>
-              )}
+              <p className="mt-1 text-[11px] font-mono text-[var(--color-muted)] truncate">SHA-256: {l.current_hash}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-        <h2 className="text-sm font-semibold text-rose-900">Delete everything</h2>
-        <p className="mt-1 text-xs text-rose-700">Removes all cases, documents, calculations and audit logs for your account. This cannot be undone.</p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-danger)]/30 bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-sm font-bold text-[var(--color-danger-ink)]">Erase stored case data</h2>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          Permanently wipes your cases, documents, calculations, and privacy audit logs. Account credentials remain active.
+        </p>
+        <div className="mt-3 flex items-center gap-2">
           <input
+            type="text"
+            placeholder="Type 'DELETE' to confirm"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            placeholder='Type "DELETE" to confirm'
-            className="rounded-lg border border-rose-300 bg-white px-3 py-2 text-sm"
-            aria-label="Type DELETE to confirm"
+            className="rounded-[var(--radius-input)] border border-[var(--color-rule)] px-3 py-1.5 text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
           />
-          <Button variant="destructive" disabled={confirm !== 'DELETE' || wiping} onClick={wipe}>
-            {wiping ? 'Deleting…' : 'Wipe my data'}
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={confirm !== 'DELETE' || wiping}
+            onClick={wipe}
+          >
+            {wiping ? 'Wiping…' : 'Wipe data'}
           </Button>
         </div>
       </section>

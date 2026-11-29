@@ -3,6 +3,7 @@
 import { use, useState } from 'react'
 import { apiFetch, inr } from '@/lib/api'
 import { useCase } from '../layout'
+import { Button } from '@/components/ui/button'
 
 const SAMPLE_POLICY = `SAMPLE POLICY DOCUMENT (paste your own policy text here)
 Niva Bupa Retail Health Policy - Policy No. POL-4471902
@@ -16,7 +17,7 @@ Page 6: Co-pay: Nil. Contact: claims@niva-sample.example | Phone: 9876543210`
 
 const SAMPLE_BILL = `SAMPLE FINAL BILL (paste your own bill text here)
 Citycare Hospital, Mumbai | Patient: Sunita Sharma | UHID: UHID-88213
-Room: Single Private Rs 5,000/day x 3 days = Rs 15,000
+Room: Single Private Rs 5,00,000/day x 3 days = Rs 15,000
 Surgery, OT and nursing charges: Rs 90,000
 Medicines, implants and diagnostics: Rs 55,000
 Non-payable items (gloves, cotton, registration): Rs 6,000
@@ -60,10 +61,14 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
     try {
       const res = await apiFetch<UploadResult>(`/api/cases/${id}/documents`, {
         method: 'POST',
-        body: JSON.stringify({ doc_type: docType, text, consent_purpose: 'estimate-and-checks' }),
+        body: JSON.stringify({
+          doc_type: docType,
+          raw_text: text,
+          purpose_consent: consent,
+          keep_fields: [],
+        }),
       })
       setResult(res)
-      setText('')
       await mutate()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Upload failed')
@@ -72,134 +77,121 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
     }
   }
 
-  const extracted = result?.extracted ?? {}
-
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Add a document</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Paste or photograph text. Saarthi masks every personal identifier <span className="font-semibold">before</span> the AI sees it.
+    <div className="space-y-6">
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-base font-bold text-[var(--color-ink)]">Upload case documents</h2>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          Paste the document text. Personal identifying fields will be masked locally before any AI processing.
         </p>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-4 flex flex-wrap gap-2">
           {DOC_TYPES.map((d) => (
             <button
               key={d.key}
               type="button"
-              onClick={() => { setDocType(d.key); setResult(null) }}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                docType === d.key ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              onClick={() => {
+                setDocType(d.key)
+                setResult(null)
+              }}
+              className={`rounded-[var(--radius-pill)] px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] ${
+                docType === d.key
+                  ? 'bg-[var(--color-ink)] text-[var(--color-paper)]'
+                  : 'border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-paper-3)]'
               }`}
             >
               {d.label}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-slate-400">{active.hint}</p>
 
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={7}
-          placeholder="Paste document text here…"
-          className="mt-3 w-full rounded-xl border border-slate-300 p-3 font-mono text-xs outline-none focus:border-indigo-500"
-          aria-label="Document text"
-        />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onClick={() => setText(active.sample)} className="text-xs font-medium text-indigo-700 hover:underline">
-            Load sample {active.label.toLowerCase()} text
-          </button>
-          <label className="flex items-center gap-2 text-xs text-slate-600">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-4 w-4 rounded" />
-            I consent to processing for estimates &amp; checks (logged, revocable)
-          </label>
+        <p className="mt-2 text-xs text-[var(--color-muted)]">{active.hint}</p>
+
+        <div className="mt-3">
+          <div className="flex items-center justify-between">
+            <label htmlFor="doc-text" className="text-xs font-semibold text-[var(--color-ink-2)]">Document text</label>
+            <Button
+              variant="link"
+              size="xs"
+              onClick={() => setText(active.sample)}
+            >
+              Paste sample text
+            </Button>
+          </div>
+          <textarea
+            id="doc-text"
+            rows={8}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Paste policy clauses, bill line items, or approval letter text here…"
+            className="mt-1 w-full rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-3 font-mono text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+          />
         </div>
-        {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-        <button
-          type="button"
-          disabled={busy || !consent || text.trim().length < 20}
+
+        <label className="mt-3 flex items-center gap-2 text-xs text-[var(--color-ink-2)]">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="rounded border-[var(--color-rule)] accent-[var(--color-accent)]"
+          />
+          I consent to redacting and analyzing this document for hospital expense guidance under DPDP regulations.
+        </label>
+
+        {error && <p className="mt-3 text-xs text-[var(--color-danger)]">{error}</p>}
+
+        <Button
+          disabled={busy || !text.trim() || !consent}
           onClick={upload}
-          className="mt-3 w-full rounded-xl bg-indigo-700 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-800 disabled:opacity-40"
+          className="mt-4"
         >
-          {busy ? 'Masking, extracting, anchoring…' : 'Process document'}
-        </button>
+          {busy ? 'Masking and extracting…' : 'Save and process document'}
+        </Button>
       </section>
 
       {result && (
-        <section className="space-y-3">
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-800">Privacy Shield applied</p>
-            {result.masked_fields.length === 0 ? (
-              <p className="mt-1 text-xs text-amber-700">No personal identifiers found in this document.</p>
-            ) : (
-              <ul className="mt-1.5 space-y-1 text-xs text-amber-900">
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Extraction & privacy record</h3>
+          <p className="mt-1 text-xs text-[var(--color-muted)]">
+            Cryptographic SHA-256 fingerprint: <span className="font-mono">{result.doc_sha256.slice(0, 16)}…</span>
+          </p>
+
+          {result.masked_fields.length > 0 && (
+            <div className="mt-3">
+              <p className="text-xs font-semibold text-[var(--color-ink)]">Masked fields before AI analysis:</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {result.masked_fields.map((f, i) => (
-                  <li key={i}>· {f.label} <span className="font-mono">{f.preview}</span> → {f.masked_token}</li>
+                  <span
+                    key={i}
+                    className="rounded-[var(--radius-pill)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-2 py-0.5 text-xs text-[var(--color-ink-2)] font-mono"
+                  >
+                    {f.label}: {f.preview}
+                  </span>
                 ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">What Saarthi read</h3>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                result.ai_mode === 'live_gateway' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
-              }`}>
-                {result.ai_mode === 'live_gateway' ? 'Google Gemini' : 'sample fallback'}
-              </span>
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-              {Object.entries(extracted)
-                .filter(([k]) => !k.startsWith('_') && k !== 'evidence')
-                .map(([k, v]) => (
-                  <div key={k} className="rounded-lg bg-slate-50 px-3 py-2">
-                    <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{k.replaceAll('_', ' ')}</dt>
-                    <dd className="mt-0.5 font-medium text-slate-800">
-                      {typeof v === 'number' && k.includes('insured') || k.includes('limit') ? inr(Number(v)) : String(v ?? '—')}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-            {Array.isArray(extracted.evidence) && (extracted.evidence as Array<{ field: string; page: number; verbatim_snippet: string }>).length > 0 && (
-              <div className="mt-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Evidence (page + verbatim)</p>
-                <ul className="mt-1 space-y-1.5">
-                  {(extracted.evidence as Array<{ field: string; page: number; verbatim_snippet: string }>).map((ev, i) => (
-                    <li key={i} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
-                      <span className="font-semibold text-slate-700">{ev.field}</span>
-                      <span className="text-slate-400"> · page {ev.page ?? '?'}</span>
-                      <p className="mt-0.5 italic text-slate-500">&ldquo;{ev.verbatim_snippet}&rdquo;</p>
-                    </li>
-                  ))}
-                </ul>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Tamper-evident anchor</p>
-            <p className="mt-1 break-all font-mono text-[11px] text-slate-600">SHA-256 {result.doc_sha256.slice(0, 32)}…</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {result.anchor.mode === 'sepolia_live' ? (
-                <>Anchored on Sepolia: <a className="text-indigo-700 underline" href={result.anchor.explorer_url} target="_blank" rel="noreferrer">{result.anchor.explorer_url}</a></>
-              ) : (
-                result.anchor.note || 'Demo anchor recorded locally.'
-              )}
-            </p>
+          <div className="mt-4 rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+            <p className="text-xs font-semibold text-[var(--color-ink)]">Extracted terms:</p>
+            <pre className="mt-1 max-h-48 overflow-y-auto font-mono text-xs text-[var(--color-ink-2)]">
+              {JSON.stringify(result.extracted, null, 2)}
+            </pre>
           </div>
         </section>
       )}
 
       {caseData && caseData.documents.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4">
-          <h3 className="text-sm font-semibold text-slate-900">Documents in this case</h3>
-          <ul className="mt-2 space-y-1.5">
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Uploaded documents in this case</h3>
+          <ul className="mt-3 space-y-2">
             {caseData.documents.map((d) => (
-              <li key={d.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                <span className="font-medium text-slate-700">{d.doc_type.replaceAll('_', ' ')}</span>
-                <span className="font-mono text-[10px] text-slate-400">{d.id.slice(0, 8)}…</span>
+              <li
+                key={d.id}
+                className="flex items-center justify-between rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-3 py-2 text-xs"
+              >
+                <span className="font-semibold text-[var(--color-ink)] font-mono">{d.doc_type}</span>
+                <span className="text-[var(--color-muted)] font-mono">ID: {d.id.slice(0, 8)}</span>
               </li>
             ))}
           </ul>

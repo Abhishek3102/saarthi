@@ -1,7 +1,29 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { Schibsted_Grotesk, Instrument_Sans, DM_Mono } from 'next/font/google'
 import { AuthProvider } from '@/lib/auth'
 import './globals.css'
+
+const schibsted = Schibsted_Grotesk({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-schibsted',
+  display: 'swap',
+})
+
+const instrument = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-instrument',
+  display: 'swap',
+})
+
+const dmMono = DM_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-dm-mono',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   title: 'Saarthi — From admission to the last EMI, no money surprises',
@@ -28,11 +50,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#1e1b4b' },
-    { media: '(prefers-color-scheme: dark)', color: '#0c0a1d' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#faf8f5',
   userScalable: true,
 }
 
@@ -42,8 +61,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
+    <html lang="en" className={`${schibsted.variable} ${instrument.variable} ${dmMono.variable}`}>
+      <body className="antialiased min-h-screen">
         <AuthProvider>{children}</AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

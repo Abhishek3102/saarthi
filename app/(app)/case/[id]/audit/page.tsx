@@ -4,6 +4,7 @@ import { use, useMemo, useState } from 'react'
 import { apiFetch, inr } from '@/lib/api'
 import { useCase } from '../layout'
 import { RejectionShield } from '@/components/rejection-shield'
+import { Button } from '@/components/ui/button'
 
 type Deduction = { label: string; category: string; amount: number; insurer_note: string }
 type AuditResult = {
@@ -13,9 +14,9 @@ type AuditResult = {
 type AppealResult = { letter: string; ai_mode: string; anchor: { mode: string; commitment_hash: string } }
 
 const VERDICT_STYLE: Record<string, { chip: string; label: string }> = {
-  challengeable: { chip: 'bg-rose-100 text-rose-800', label: 'Challenge this' },
-  valid: { chip: 'bg-slate-100 text-slate-600', label: 'Valid deduction' },
-  needs_clarification: { chip: 'bg-amber-100 text-amber-800', label: 'Ask for itemisation' },
+  challengeable: { chip: 'border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] text-[var(--color-danger-ink)]', label: 'Challenge this' },
+  valid: { chip: 'border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] text-[var(--color-muted)]', label: 'Valid deduction' },
+  needs_clarification: { chip: 'border-[var(--color-warning)]/30 bg-[var(--color-warning-soft)] text-[var(--color-warning-ink)]', label: 'Itemisation required' },
 }
 
 export default function AuditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -64,105 +65,113 @@ export default function AuditPage({ params }: { params: Promise<{ id: string }> 
   }
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Forensic deduction audit</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Every deduction the insurer made, classified against the policy and IRDAI guidance. Room rent used by the hospital:
+    <div className="space-y-6">
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-base font-bold text-[var(--color-ink)]">Deduction audit</h2>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          Audit line-item cuts against your policy terms and IRDAI circulars to spot unlawful proportionate reductions.
         </p>
-        <input
-          type="number" min={500} value={room}
-          onChange={(e) => setRoom(Number(e.target.value))}
-          className="mt-2 w-32 rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          aria-label="Room rent per day on the bill"
-        />
 
-        {deductions.length === 0 && (
-          <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-            No deductions on file yet. Upload the final bill or approval letter in the Documents tab — the sample bill includes four deductions to audit.
+        {deductions.length === 0 ? (
+          <p className="mt-4 rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3 text-xs text-[var(--color-muted)]">
+            No deductions parsed yet. Upload a final bill or approval letter in the Documents tab first.
           </p>
-        )}
-
-        {deductions.length > 0 && (
-          <ul className="mt-3 space-y-1.5">
+        ) : (
+          <div className="mt-4 space-y-2">
             {deductions.map((d, i) => (
-              <li key={i} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                <span className="text-slate-700">{d.label}</span>
-                <span className="font-semibold text-slate-900">{inr(d.amount)}</span>
-              </li>
+              <div key={i} className="flex items-center justify-between rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-3 py-2 text-xs">
+                <div>
+                  <span className="font-semibold text-[var(--color-ink)]">{d.label}</span>
+                  <span className="text-[var(--color-muted)]"> ({d.category})</span>
+                </div>
+                <span className="font-mono font-bold text-[var(--color-ink)]">{inr(d.amount)}</span>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
 
-        {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-        <button type="button" disabled={busy || deductions.length === 0} onClick={runAudit} className="mt-4 w-full rounded-xl bg-indigo-700 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-40">
-          {busy ? 'Auditing…' : 'Run the audit'}
-        </button>
+        <div className="mt-4">
+          <label htmlFor="aud-room" className="text-xs font-semibold text-[var(--color-ink-2)]">Actual room rent per day (₹)</label>
+          <input
+            id="aud-room"
+            type="number"
+            min={0}
+            className="mt-1 block w-32 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-1.5 font-mono text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
+            value={room}
+            onChange={(e) => setRoom(Number(e.target.value))}
+          />
+        </div>
+
+        {error && <p className="mt-3 text-xs text-[var(--color-danger)]">{error}</p>}
+
+        <Button
+          disabled={busy || deductions.length === 0}
+          onClick={runAudit}
+          className="mt-5"
+        >
+          {busy ? 'Auditing deductions…' : 'Audit bill deductions'}
+        </Button>
       </section>
 
       {result && (
-        <section className="space-y-3">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-rose-600 p-3 text-white">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-rose-100">Challengeable</p>
-              <p className="mt-1 text-base font-bold">{inr(result.totals.challengeable)}</p>
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)] space-y-4">
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Audit findings</h3>
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-danger)]/30 bg-[var(--color-danger-soft)] p-3 text-[var(--color-danger-ink)]">
+              <p className="text-xs">Potentially challengeable</p>
+              <p className="text-base font-bold font-mono">{inr(result.totals.challengeable)}</p>
             </div>
-            <div className="rounded-2xl bg-slate-700 p-3 text-white">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-300">Valid</p>
-              <p className="mt-1 text-base font-bold">{inr(result.totals.valid)}</p>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Valid under policy</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{inr(result.totals.valid)}</p>
             </div>
-            <div className="rounded-2xl bg-amber-500 p-3 text-white">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-100">Unclear</p>
-              <p className="mt-1 text-base font-bold">{inr(result.totals.needs_clarification)}</p>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3 col-span-2 sm:col-span-1">
+              <p className="text-xs text-[var(--color-muted)]">Needs clarification</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{inr(result.totals.needs_clarification)}</p>
             </div>
           </div>
 
           <div className="space-y-2">
             {result.deductions.map((d, i) => (
-              <div key={i} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div key={i} className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-slate-900">{d.label}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${VERDICT_STYLE[d.verdict]?.chip ?? 'bg-slate-100'}`}>
+                  <span className="font-semibold text-[var(--color-ink)]">{d.label}</span>
+                  <span className={`rounded-[var(--radius-pill)] border px-2 py-0.5 text-xs font-semibold ${VERDICT_STYLE[d.verdict]?.chip}`}>
                     {VERDICT_STYLE[d.verdict]?.label ?? d.verdict}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-600">{d.reason}</p>
-                <p className="mt-1 text-xs font-semibold text-slate-800">Amount: {inr(d.amount)}</p>
+                <p className="mt-1 font-mono text-[var(--color-ink)]">{inr(d.amount)}</p>
+                <p className="mt-1 text-[var(--color-muted)]">{d.reason}</p>
               </div>
             ))}
           </div>
 
           {result.totals.challengeable > 0 && (
-            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
-              <p className="text-sm font-semibold text-indigo-900">Recover {inr(result.totals.challengeable)}</p>
-              <p className="mt-1 text-xs text-indigo-700">
-                File the query with the insurer (15-day clock), then escalate free to the Insurance Ombudsman — awards go up to ₹50 lakh.
-              </p>
-              <button type="button" disabled={busy} onClick={buildAppeal} className="mt-3 rounded-full bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50">
-                {busy ? 'Drafting…' : 'Draft the grievance letter'}
-              </button>
-            </div>
+            <Button
+              disabled={busy}
+              onClick={buildAppeal}
+            >
+              {busy ? 'Drafting appeal…' : 'Generate formal appeal letter'}
+            </Button>
           )}
         </section>
       )}
 
       {appeal && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">Your grievance letter</h3>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${appeal.ai_mode === 'live_gateway' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-              {appeal.ai_mode === 'live_gateway' ? 'AI-drafted from engine facts' : 'template fallback'}
-            </span>
+            <h3 className="text-sm font-bold text-[var(--color-ink)]">Draft appeal letter</h3>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => navigator.clipboard?.writeText(appeal.letter)}
+            >
+              Copy letter
+            </Button>
           </div>
-          <pre className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-3 font-sans text-xs leading-relaxed text-slate-700">{appeal.letter}</pre>
-          <p className="mt-2 break-all font-mono text-[10px] text-slate-400">letter commitment {appeal.anchor.commitment_hash.slice(0, 32)}… ({appeal.anchor.mode})</p>
-          <button
-            type="button"
-            onClick={() => navigator.clipboard?.writeText(appeal.letter)}
-            className="mt-3 rounded-full border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Copy letter
-          </button>
+          <pre className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4 font-mono text-xs leading-relaxed text-[var(--color-ink)]">
+            {appeal.letter}
+          </pre>
         </section>
       )}
 

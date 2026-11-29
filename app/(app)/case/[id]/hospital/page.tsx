@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from 'react'
 import { apiFetch } from '@/lib/api'
 import { useCase } from '../layout'
+import { Button } from '@/components/ui/button'
 
 type TimerState = {
   label: string
@@ -59,83 +60,110 @@ export default function HospitalPage({ params }: { params: Promise<{ id: string 
     }
   }
 
-  async function sendAlert(type: string) {
+  async function triggerAlert(timerType: 'cashless' | 'discharge') {
     setBusy(true)
     try {
-      const res = await apiFetch<{ mode: string; message: string; note?: string }>(`/api/cases/${id}/timers/${type}/alert`, { method: 'POST' })
-      setAlertMsg(`${res.mode === 'twilio_live' ? 'SMS sent' : 'Demo SMS (Twilio not configured)'}: ${res.message}`)
+      const res = await apiFetch<{ sent: boolean; channel: string; note: string }>(`/api/cases/${id}/timers/${timerType}/alert`, {
+        method: 'POST',
+      })
+      setAlertMsg(`Alert generated: ${res.note}`)
     } finally {
       setBusy(false)
     }
   }
 
-  function TimerCard({ t, type }: { t: TimerState | null; type: string }) {
-    if (!t) {
-      return (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-sm font-semibold text-slate-800">{type === 'cashless' ? 'Cashless decision' : 'Discharge approval'}</p>
-          <p className="mt-1 text-xs text-slate-500">Start the clock the moment the hospital raises the request. Saarthi holds the insurer to the IRDAI deadline.</p>
-          <button type="button" disabled={busy} onClick={() => startTimer(type === 'cashless' ? 'cashless_request' : 'discharge_request')} className="mt-3 rounded-full bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50">
-            Start the clock
-          </button>
-        </div>
-      )
-    }
-    const style = t.breached
-      ? 'border-rose-300 bg-rose-50'
-      : t.warning_15min
-        ? 'border-amber-300 bg-amber-50'
-        : 'border-emerald-200 bg-emerald-50'
-    return (
-      <div className={`rounded-2xl border p-4 ${style}`}>
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-slate-800">{t.label}</p>
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${t.breached ? 'bg-rose-600 text-white' : t.warning_15min ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'}`}>
-            {t.breached ? 'SLA breached' : t.warning_15min ? '15 min left' : 'on time'}
-          </span>
-        </div>
-        <p className={`mt-2 font-mono text-3xl font-bold tabular-nums ${t.breached ? 'text-rose-700' : t.warning_15min ? 'text-amber-700' : 'text-emerald-700'}`}>
-          {fmt(t.remaining_seconds)}
-        </p>
-        <p className="mt-1 text-[11px] text-slate-500">{t.citation}</p>
-        {t.breached && (
-          <button type="button" disabled={busy} onClick={() => sendAlert(type === 'cashless' ? 'cashless_request' : 'discharge_request')} className="mt-3 rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50">
-            Send the escalation SMS
-          </button>
-        )}
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">The hospital clock</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          IRDAI (May 2024): cashless decision within <span className="font-semibold">1 hour</span>, discharge approval within <span className="font-semibold">3 hours</span>. If the insurer is late, the extra bed charges are theirs — not yours.
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-[var(--color-ink)]">Hospital Clock & IRDAI Timers</h1>
+        <p className="mt-1 text-sm text-[var(--color-muted)]">
+          IRDAI rules mandate 1 hour for cashless approvals and 3 hours for discharge. Track deadlines accurately.
         </p>
-      </section>
+      </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TimerCard t={cashless} type="cashless" />
-        <TimerCard t={discharge} type="discharge" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+          <h2 className="text-sm font-bold text-[var(--color-ink)]">Cashless pre-auth (1 hour)</h2>
+          <p className="mt-1 text-xs text-[var(--color-muted)]">
+            Insurer must communicate an initial cashless authorization decision within 60 minutes of request receipt.
+          </p>
+
+          {!cashless ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => startTimer('cashless_request')}
+              className="mt-4"
+            >
+              Start 1-hour cashless timer
+            </Button>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4 text-center">
+                <p className="text-xs text-[var(--color-muted)]">Time remaining</p>
+                <p className={`text-3xl font-bold font-mono tracking-wider ${cashless.breached ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink)]'}`}>
+                  {fmt(cashless.remaining_seconds)}
+                </p>
+                {cashless.breached && (
+                  <p className="mt-1 text-xs font-semibold text-[var(--color-danger-ink)]">Deadline exceeded under IRDAI guidelines</p>
+                )}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => triggerAlert('cashless')}
+              >
+                Send escalation reminder
+              </Button>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+          <h2 className="text-sm font-bold text-[var(--color-ink)]">Discharge authorization (3 hours)</h2>
+          <p className="mt-1 text-xs text-[var(--color-muted)]">
+            Final discharge approval must arrive within 3 hours. Delayed room or bed charges cannot be billed to the patient.
+          </p>
+
+          {!discharge ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => startTimer('discharge_request')}
+              className="mt-4"
+            >
+              Start 3-hour discharge timer
+            </Button>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4 text-center">
+                <p className="text-xs text-[var(--color-muted)]">Time remaining</p>
+                <p className={`text-3xl font-bold font-mono tracking-wider ${discharge.breached ? 'text-[var(--color-danger)]' : 'text-[var(--color-ink)]'}`}>
+                  {fmt(discharge.remaining_seconds)}
+                </p>
+                {discharge.breached && (
+                  <p className="mt-1 text-xs font-semibold text-[var(--color-danger-ink)]">Discharge delayed beyond regulatory limit</p>
+                )}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => triggerAlert('discharge')}
+              >
+                Send escalation notice
+              </Button>
+            </div>
+          )}
+        </section>
       </div>
 
       {alertMsg && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-xs text-indigo-900">
-          <p className="font-semibold">Alert dispatched</p>
-          <p className="mt-1">{alertMsg}</p>
+        <div className="rounded-[var(--radius-card)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4 text-xs font-medium text-[var(--color-ink)]">
+          {alertMsg}
         </div>
       )}
-
-      <section className="rounded-2xl bg-slate-900 p-4 text-xs text-slate-300">
-        <p className="font-semibold text-white">While you wait, do this</p>
-        <ul className="mt-2 space-y-1">
-          <li>· Ask the billing desk for an itemised estimate — Saarthi&apos;s Estimate tab shows what insurance will actually pay.</li>
-          <li>· Photograph every page of the bill and the approval letter into the Documents tab.</li>
-          <li>· Note the TPA desk name and time of request — it strengthens any later escalation.</li>
-        </ul>
-      </section>
     </div>
   )
 }
