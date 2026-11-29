@@ -1,11 +1,46 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { apiFetch } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 
-type Msg = { role: 'user' | 'saathi'; text: string; mode?: string }
+// ─── Types ───────────────────────────────────────────────────────────────────
+
+type AgentAction = {
+  type: 'navigate' | 'summarise' | 'none'
+  href?: string
+  reason?: string
+}
+
+type Msg = {
+  role: 'user' | 'saathi'
+  text: string
+  mode?: string
+  action?: AgentAction
+}
+
+// ─── Quick-action chips shown on empty state ──────────────────────────────────
+
+const QUICK_CHIPS = [
+  "What's my room rent limit?",
+  'What deductions can the insurer make?',
+  'Show my funding gap',
+  'Start the discharge timer',
+  'What can you do?',
+]
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** Extract caseId from any /case/[id]/... URL */
+function getCaseId(pathname: string): string {
+  const parts = pathname.split('/')
+  // e.g. ['', 'case', '72c3c…', 'upload']
+  if (parts[1] === 'case' && parts[2]) return parts[2]
+  return ''
+}
+
+// ─── Component ───────────────────────────────────────────────────────────────
 
 export function SaathiDrawer() {
   const [open, setOpen] = useState(false)
@@ -15,14 +50,18 @@ export function SaathiDrawer() {
   const [voiceAvailable, setVoiceAvailable] = useState(false)
   const [listening, setListening] = useState(false)
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null)
-  const pathname = usePathname()
 
+  const pathname = usePathname()
+  const router = useRouter()
   const mediaRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const audioCache = useRef<Map<string, string>>(new Map())
+  const messagesEndRef = useRef<HTMLDivElement | null>(null)
 
-  const caseId = pathname.startsWith('/case/') ? pathname.split('/')[2] : ''
+  const caseId = getCaseId(pathname)
+
+  // ── Voice availability ────────────────────────────────────────────────────
 
   useEffect(() => {
     if (!open || voiceAvailable) return
@@ -30,6 +69,8 @@ export function SaathiDrawer() {
       .then((s) => setVoiceAvailable(Boolean(s.available)))
       .catch(() => setVoiceAvailable(false))
   }, [open, voiceAvailable])
+
+  // ── Cleanup on close ──────────────────────────────────────────────────────
 
   useEffect(() => {
     if (open) return
@@ -40,6 +81,16 @@ export function SaathiDrawer() {
     setListening(false)
   }, [open])
 
+  // ── Auto-scroll to latest message ─────────────────────────────────────────
+
+  useEffect(() => {
+    if (open) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [messages, open, busy])
+
+  // ── TTS ───────────────────────────────────────────────────────────────────
+
   const stopAudio = useCallback(() => {
     audioRef.current?.pause()
     audioRef.current = null
@@ -47,10 +98,7 @@ export function SaathiDrawer() {
   }, [])
 
   async function speak(idx: number, text: string) {
-    if (speakingIdx === idx) {
-      stopAudio()
-      return
-    }
+    if (speakingIdx === idx) { stopAudio(); return }
     stopAudio()
     setSpeakingIdx(idx)
     try {
@@ -75,11 +123,10 @@ export function SaathiDrawer() {
     }
   }
 
+  // ── Mic ───────────────────────────────────────────────────────────────────
+
   async function toggleMic() {
-    if (listening) {
-      mediaRef.current?.stop()
-      return
-    }
+    if (listening) { mediaRef.current?.stop(); return }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
@@ -119,6 +166,8 @@ export function SaathiDrawer() {
     }
   }
 
+  // ── Core send ─────────────────────────────────────────────────────────────
+
   async function sendQuestion(textToSend?: string) {
     const q = (textToSend ?? question).trim()
     if (!q || busy) return
@@ -126,11 +175,22 @@ export function SaathiDrawer() {
     setMessages((prev) => [...prev, { role: 'user', text: q }])
     setBusy(true)
     try {
-      const res = await apiFetch<{ reply: string; mode: string }>('/api/saathi/ask', {
-        method: 'POST',
-        body: JSON.stringify({ question: q, case_id: caseId || undefined }),
-      })
-      setMessages((prev) => [...prev, { role: 'saathi', text: res.reply, mode: res.mode }])
+      const res = await apiFetch<{ reply: string; mode: string; action?: AgentAction }>(
+        '/api/saathi/ask',
+        {
+          method: 'POST',
+          body: JSON.stringify({ question: q, case_id: caseId || undefined }),
+        }
+      )
+      const action = res.action ?? { type: 'none' }
+      setMessages((prev) => [
+        ...prev,
+        { role: 'saathi', text: res.reply ?? 'I could not get a reply.', mode: res.mode, action },
+      ])
+      // Agentic navigation — execute after showing the message
+      if (action.type === 'navigate' && action.href) {
+        setTimeout(() => router.push(action.href!), 1200)
+      }
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -144,33 +204,40 @@ export function SaathiDrawer() {
     }
   }
 
+  // ─── Render ───────────────────────────────────────────────────────────────
+
   return (
     <>
+      {/* FAB */}
       <div className="fixed bottom-4 right-4 z-50">
         <Button
           type="button"
           onClick={() => setOpen(!open)}
-          className="shadow-[var(--shadow-lift)]"
+          className="shadow-[var(--shadow-lift)] gap-1.5"
         >
           <span className="font-bold">रा</span>
           <span>{open ? 'Close Saathi' : 'Ask Saarthi'}</span>
         </Button>
       </div>
 
+      {/* Drawer */}
       {open && (
         <aside
           role="dialog"
           aria-label="Saarthi Assistant"
-          className="fixed bottom-20 right-4 z-50 flex h-[32rem] w-full max-w-sm flex-col rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] shadow-[var(--shadow-lift)]"
+          className="fixed bottom-20 right-4 z-50 flex h-[36rem] w-full max-w-sm flex-col rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] shadow-[var(--shadow-lift)]"
         >
-          <div className="flex items-center justify-between border-b border-[var(--color-rule-subtle)] px-4 py-3">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-[var(--color-rule-subtle)] px-4 py-3 shrink-0">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-ink)] text-xs font-bold text-[var(--color-paper)]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-ink)] text-xs font-bold text-[var(--color-paper)]">
                 रा
               </span>
               <div>
                 <p className="text-xs font-bold text-[var(--color-ink)]">Saarthi Assistant</p>
-                <p className="text-[11px] text-[var(--color-muted)]">Guidance on claims, timers, and rules</p>
+                <p className="text-[11px] text-[var(--color-muted)]">
+                  {caseId ? 'Loaded your case · ask anything' : 'Guidance on claims, timers, and rules'}
+                </p>
               </div>
             </div>
             <button
@@ -183,48 +250,101 @@ export function SaathiDrawer() {
             </button>
           </div>
 
+          {/* Messages */}
           <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+            {/* Empty state with quick-action chips */}
             {messages.length === 0 && (
-              <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3 text-[var(--color-ink-2)]">
-                <p className="font-semibold text-[var(--color-ink)]">How can I help your family?</p>
-                <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                  Ask about cashless discharge delays, room rent proportionate deductions, debt safety limits, or claim appeal letters.
-                </p>
+              <div className="space-y-3">
+                <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3 text-[var(--color-ink-2)]">
+                  <p className="font-semibold text-[var(--color-ink)]">How can I help your family?</p>
+                  <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                    Ask about cashless discharge delays, room rent deductions, debt safety limits, or claim appeal letters. I can also navigate you to any tool.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_CHIPS.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => sendQuestion(chip)}
+                      className="rounded-[var(--radius-pill)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-accent-soft)] hover:text-[var(--color-ink)] hover:border-[var(--color-accent)]/40 transition-colors"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
+
+            {/* Chat messages */}
             {messages.map((m, i) => (
               <div
                 key={i}
                 className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-[var(--radius-input)] p-3 leading-relaxed ${
+                  className={`max-w-[88%] rounded-[var(--radius-input)] p-3 leading-relaxed ${
                     m.role === 'user'
                       ? 'bg-[var(--color-ink)] text-[var(--color-paper)]'
                       : 'border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] text-[var(--color-ink)]'
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{m.text}</p>
+
+                  {/* Action badge for navigate */}
+                  {m.role === 'saathi' && m.action?.type === 'navigate' && m.action.href && (
+                    <div className="mt-2 flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--color-accent-soft)] border border-[var(--color-accent)]/30 px-2.5 py-1 text-[10px] font-semibold text-[var(--color-ink)]">
+                      <span>↗</span>
+                      <span>Taking you there…</span>
+                      <button
+                        type="button"
+                        onClick={() => router.push(m.action!.href!)}
+                        className="ml-auto underline hover:no-underline text-[var(--color-accent-deep)]"
+                      >
+                        Go now
+                      </button>
+                    </div>
+                  )}
+
+                  {/* TTS button — only shown if voice is set up */}
                   {m.role === 'saathi' && voiceAvailable && (
                     <button
                       type="button"
                       onClick={() => speak(i, m.text)}
                       className="mt-2 text-[10px] font-semibold text-[var(--color-accent-deep)] hover:underline"
                     >
-                      {speakingIdx === i ? 'Stop listening' : 'Listen'}
+                      {speakingIdx === i ? '■ Stop' : '▶ Listen'}
                     </button>
                   )}
                 </div>
+
+                {/* Mode badge for Saathi messages */}
+                {m.role === 'saathi' && m.mode && m.mode !== 'live_gateway' && (
+                  <span className="mt-0.5 text-[10px] text-[var(--color-muted)] font-mono px-1">
+                    {m.mode === 'offline_fallback' ? '⚡ offline' : m.mode}
+                  </span>
+                )}
               </div>
             ))}
+
+            {/* Typing indicator */}
             {busy && (
-              <div className="text-[11px] text-[var(--color-muted)] animate-pulse">
-                Thinking…
+              <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-muted)]">
+                <span className="inline-flex gap-0.5">
+                  <span className="animate-bounce [animation-delay:0ms]">·</span>
+                  <span className="animate-bounce [animation-delay:150ms]">·</span>
+                  <span className="animate-bounce [animation-delay:300ms]">·</span>
+                </span>
+                <span>Thinking…</span>
               </div>
             )}
+
+            {/* Scroll anchor */}
+            <div ref={messagesEndRef} />
           </div>
 
-          <div className="border-t border-[var(--color-rule-subtle)] p-3">
+          {/* Input bar */}
+          <div className="border-t border-[var(--color-rule-subtle)] p-3 shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -237,7 +357,8 @@ export function SaathiDrawer() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Type your question…"
-                className="flex-1 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2"
+                disabled={busy}
+                className="flex-1 rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2 disabled:opacity-50"
               />
               {voiceAvailable && (
                 <Button

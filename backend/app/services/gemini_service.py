@@ -215,6 +215,51 @@ async def saathi_reply(question: str, case_context: dict) -> str | None:
     user = f"CASE DATA:\n{json.dumps(case_context, ensure_ascii=False, default=str)}\n\nQUESTION: {question}"
     return await _chat_text(SAATHI_SYSTEM, user)
 
+
+# ---------------------------------------------------------------------------
+# Intent classifier — maps a user question to a structured action the UI executes
+# ---------------------------------------------------------------------------
+
+_INTENT_SYSTEM = (
+    "You are a router for the Saarthi hospital-finance app. Given a user question, "
+    "return a JSON object with these fields:\n"
+    "  type: 'navigate' | 'summarise' | 'none'\n"
+    "  href: string (required when type=navigate, one of: '/', '/sos', '/radar', '/vault', '/privacy', "
+    "  '/case/{case_id}/estimate', '/case/{case_id}/audit', '/case/{case_id}/hospital', '/case/{case_id}/upload')\n"
+    "  reason: string (one-line explanation, max 60 chars)\n\n"
+    "Rules:\n"
+    "- 'navigate' when the user clearly wants to GO TO a page or run a tool (estimate, audit, gap, timer, SOS, vault, radar, privacy, upload).\n"
+    "- 'summarise' when the user wants a text summary of numbers already in context.\n"
+    "- 'none' for anything else (questions, explanations, advice).\n"
+    "- Never navigate to pages not in the list above.\n"
+    "- If the question is ambiguous, return type=none."
+)
+
+_INTENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "type": {"type": "string", "enum": ["navigate", "summarise", "none"]},
+        "href": {"type": ["string", "null"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["type", "reason"],
+}
+
+
+async def saathi_intent(question: str, case_id: str) -> dict:
+    """Classify the user question as an agentic intent. Always returns a dict."""
+    if not question.strip():
+        return {"type": "none", "reason": "empty question"}
+    q_with_id = question.replace("{case_id}", case_id) if case_id else question
+    prompt = f"CASE_ID: {case_id or 'unknown'}\nQUESTION: {q_with_id}"
+    result = await _chat_json(_INTENT_SYSTEM, prompt, _INTENT_SCHEMA)
+    if not result or result.get("type") not in ("navigate", "summarise", "none"):
+        return {"type": "none", "reason": "classifier unavailable"}
+    # Inject case_id into href templates
+    if result.get("href") and case_id:
+        result["href"] = result["href"].replace("{case_id}", case_id)
+    return result
+
 OCR_SYSTEM = (
     "You are an OCR engine for Indian hospital and insurance documents. Transcribe "
     "EVERY piece of text in the document verbatim, in the original reading order. "
