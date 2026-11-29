@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.api.deps import get_case_owned, get_current_user
 from app.core.blockchain import anchor_hash
@@ -12,7 +12,7 @@ from app.core.privacy import consent_anchor_hash, mask_text, sha256_hex
 from app.db.database import MongoSession, get_db
 from app.db.models import Case, ConsentGrant, Document, PrivacyAuditLog, User
 from app.schemas.schemas import CaseIn, DocumentIn, TimerIn
-from app.services import gemini_service
+from app.services import cloudinary_service, document_ai_service, gemini_service, ocria_service
 from app.services.sample_docs import fallback_extraction
 from app.services.notify_service import discharge_breach_message, send_urgent_sms
 
@@ -85,6 +85,14 @@ async def upload_document(
         {"field_type": s.field_type, "label": s.label, "preview": s.original_preview, "masked_token": s.masked_token}
         for s in spans
     ]
+    # Fields the user explicitly marked as confidential in the review editor.
+    # Their values were already replaced with [MASKED] tokens client-side;
+    # recording them here keeps the audit trail honest.
+    for label in payload.user_masked_fields[:60]:
+        masked_fields.append({
+            "field_type": "user_masked", "label": str(label)[:80],
+            "preview": "[hidden by you]", "masked_token": "[MASKED]",
+        })
 
     # 3. AI extraction on the REDACTED text only (falls back to sample extraction offline)
     if payload.doc_type == "POLICY":
@@ -126,6 +134,128 @@ async def upload_document(
         "id": doc.id, "doc_type": doc.doc_type, "masked_fields": masked_fields,
         "redacted_preview": redacted[:1200], "extracted": extracted,
         "doc_sha256": doc_sha, "anchor": anchor,
+        "ai_mode": "live_gateway" if gemini_service.gateway_available() else "sample_fallback",
+    }
+
+
+ALLOWED_DOC_TYPES = {"POLICY", "ESTIMATE", "FINAL_BILL", "APPROVAL_LETTER"}
+IMAGE_MIME_PREFIX = "image/"
+
+
+def _parse_ocr_fields(text: str) -> list[dict]:
+    """Split OCR text into editable 'Label: value' rows for the review editor."""
+    fields: list[dict] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if ":" in line:
+            label, _, value = line.partition(":")
+            label, value = label.strip(), value.strip()
+        else:
+            label, value = line, ""
+        fields.append({"label": label[:80] or line[:80], "value": value, "masked": False})
+    return fields
+
+
+@router.post("/{case_id}/documents/file")
+async def upload_document_file(
+    case_id: str,
+    file: UploadFile = File(...),
+    doc_type: str = Form(...),
+    consent_purpose: str = Form("estimate-and-checks"),
+    user: User = Depends(get_current_user),
+    db: MongoSession = Depends(get_db),
+):
+    """Receive a real document file: store it (Cloudinary when configured),
+    OCR it, and return the transcription as editable fields.
+
+    Nothing is sent to the analysis AI here — the user reviews and masks
+    fields first, then submits the redacted text via POST /documents.
+    """
+    case = get_case_owned(case_id, user, db)
+    if doc_type not in ALLOWED_DOC_TYPES:
+        raise HTTPException(status_code=422, detail="Invalid doc_type")
+
+    data = await file.read()
+    if len(data) > settings.MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="File too large (max 10 MB)")
+    if not data:
+        raise HTTPException(status_code=422, detail="Empty file")
+
+    ctype = file.content_type or ""
+    name = file.filename or "document"
+
+    # 1. Store the original in the user's Cloudinary vault when configured.
+    if cloudinary_service.configured():
+        resource = "image" if ctype.startswith(IMAGE_MIME_PREFIX) else "raw"
+        uploaded = cloudinary_service.upload_file(data, name, resource_type=resource)
+        storage = (
+            {"stored": True, "provider": "cloudinary", "public_id": uploaded["public_id"],
+             "secure_url": uploaded["secure_url"], "note": "Original stored securely in your Cloudinary vault."}
+            if uploaded
+            else {"stored": False, "note": "Cloudinary upload failed — file was processed in memory only."}
+        )
+    else:
+        storage = {"stored": False, "note": "Cloud storage not configured — file was processed in memory only, original not kept."}
+
+    # 2. OCR. Main engine: OCRia-nano-1 — a local CPU model (LiteParse), no
+    #    credentials. Fallbacks: Google Document AI when explicitly configured,
+    #    then the PDF text layer (pypdf) or the vision model for photos.
+    is_image = ctype.startswith(IMAGE_MIME_PREFIX)
+    is_pdf = ctype == "application/pdf" or name.lower().endswith(".pdf")
+    is_text = ctype.startswith("text/") or name.lower().endswith((".txt", ".md"))
+    if not (is_image or is_pdf or is_text):
+        raise HTTPException(status_code=415, detail="Unsupported file type. Upload a photo (JPG/PNG/WebP), a PDF, or a text file.")
+
+    ocr_text = ""
+    fields: list[dict] | None = None
+    ocr_engine = "fallback"
+    if is_text:
+        ocr_text = data.decode("utf-8", errors="replace")
+        ocr_engine = "plain_text"
+    else:
+        ocria_text = await ocria_service.parse_document_async(data, ctype)
+        if ocria_text and ocria_text.strip():
+            ocr_text, ocr_engine = ocria_text, "ocria-nano"
+        else:
+            if document_ai_service.configured(doc_type):
+                parsed = await document_ai_service.process_document(data, ctype, doc_type)
+                if parsed:
+                    ocr_text, fields, ocr_engine = parsed["text"], parsed["fields"], "document_ai"
+            if fields is None and not ocr_text.strip():
+                if is_image:
+                    ocr_text = await gemini_service.ocr_image(data, ctype) or ""
+                    ocr_engine = "gemini_vision"
+                    if not ocr_text.strip():
+                        raise HTTPException(status_code=502, detail="Could not read the image. Try a clearer photo, or paste the text instead.")
+                else:
+                    try:
+                        from io import BytesIO
+
+                        from pypdf import PdfReader
+
+                        reader = PdfReader(BytesIO(data))
+                        ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
+                    except Exception:
+                        ocr_text = ""
+                    ocr_engine = "pdf_text_layer"
+                    if len(ocr_text.strip()) < 20:
+                        raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")
+    if fields is None:
+        fields = _parse_ocr_fields(ocr_text)
+
+    db.add(PrivacyAuditLog(
+        user_id=user.id, case_id=case.id, action=f"file_upload:{doc_type}",
+        fields_shared=[], purpose=consent_purpose,
+        consent_timestamp=datetime.now(timezone.utc), prev_hash="", current_hash="",
+    ))
+    db.commit()
+
+    return {
+        "file_name": name, "content_type": ctype, "size_bytes": len(data),
+        "storage": storage, "ocr_text": ocr_text, "ocr_engine": ocr_engine,
+        "fields": fields,
         "ai_mode": "live_gateway" if gemini_service.gateway_available() else "sample_fallback",
     }
 
