@@ -12,7 +12,7 @@ from app.core.privacy import consent_anchor_hash, mask_text, sha256_hex
 from app.db.database import MongoSession, get_db
 from app.db.models import Case, ConsentGrant, Document, PrivacyAuditLog, User
 from app.schemas.schemas import CaseIn, DocumentIn, TimerIn
-from app.services import cloudinary_service, gemini_service
+from app.services import cloudinary_service, document_ai_service, gemini_service
 from app.services.sample_docs import fallback_extraction
 from app.services.notify_service import discharge_breach_message, send_urgent_sms
 
@@ -199,28 +199,47 @@ async def upload_document_file(
     else:
         storage = {"stored": False, "note": "Cloud storage not configured — file was processed in memory only, original not kept."}
 
-    # 2. OCR: vision model for photos, text layer for PDFs, plain decode for .txt.
-    ocr_text = ""
-    if ctype.startswith(IMAGE_MIME_PREFIX):
-        ocr_text = await gemini_service.ocr_image(data, ctype) or ""
-        if not ocr_text.strip():
-            raise HTTPException(status_code=502, detail="Could not read the image. Try a clearer photo, or paste the text instead.")
-    elif ctype == "application/pdf" or name.lower().endswith(".pdf"):
-        try:
-            from io import BytesIO
-
-            from pypdf import PdfReader
-
-            reader = PdfReader(BytesIO(data))
-            ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
-        except Exception:
-            ocr_text = ""
-        if len(ocr_text.strip()) < 20:
-            raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")
-    elif ctype.startswith("text/") or name.lower().endswith((".txt", ".md")):
-        ocr_text = data.decode("utf-8", errors="replace")
-    else:
+    # 2. OCR: Google Document AI with specialised processors when configured
+    #    (Invoice Parser for bills/estimates, general OCR for policies and
+    #    letters); vision model / PDF text layer otherwise.
+    is_image = ctype.startswith(IMAGE_MIME_PREFIX)
+    is_pdf = ctype == "application/pdf" or name.lower().endswith(".pdf")
+    is_text = ctype.startswith("text/") or name.lower().endswith((".txt", ".md"))
+    if not (is_image or is_pdf or is_text):
         raise HTTPException(status_code=415, detail="Unsupported file type. Upload a photo (JPG/PNG/WebP), a PDF, or a text file.")
+
+    ocr_text = ""
+    fields: list[dict] | None = None
+    ocr_engine = "fallback"
+    if is_text:
+        ocr_text = data.decode("utf-8", errors="replace")
+        ocr_engine = "plain_text"
+    else:
+        if document_ai_service.configured(doc_type):
+            parsed = await document_ai_service.process_document(data, ctype, doc_type)
+            if parsed:
+                ocr_text, fields, ocr_engine = parsed["text"], parsed["fields"], "document_ai"
+        if fields is None:
+            if is_image:
+                ocr_text = await gemini_service.ocr_image(data, ctype) or ""
+                ocr_engine = "gemini_vision"
+                if not ocr_text.strip():
+                    raise HTTPException(status_code=502, detail="Could not read the image. Try a clearer photo, or paste the text instead.")
+            else:
+                try:
+                    from io import BytesIO
+
+                    from pypdf import PdfReader
+
+                    reader = PdfReader(BytesIO(data))
+                    ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
+                except Exception:
+                    ocr_text = ""
+                ocr_engine = "pdf_text_layer"
+                if len(ocr_text.strip()) < 20:
+                    raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")
+    if fields is None:
+        fields = _parse_ocr_fields(ocr_text)
 
     db.add(PrivacyAuditLog(
         user_id=user.id, case_id=case.id, action=f"file_upload:{doc_type}",
@@ -231,8 +250,8 @@ async def upload_document_file(
 
     return {
         "file_name": name, "content_type": ctype, "size_bytes": len(data),
-        "storage": storage, "ocr_text": ocr_text,
-        "fields": _parse_ocr_fields(ocr_text),
+        "storage": storage, "ocr_text": ocr_text, "ocr_engine": ocr_engine,
+        "fields": fields,
         "ai_mode": "live_gateway" if gemini_service.gateway_available() else "sample_fallback",
     }
 

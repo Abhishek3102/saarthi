@@ -43,6 +43,7 @@ type FileOcrResult = {
   size_bytes: number
   storage: { stored: boolean; provider?: string; secure_url?: string; note: string }
   ocr_text: string
+  ocr_engine: string
   fields: OcrField[]
   ai_mode: string
 }
@@ -223,11 +224,16 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
                       and mark confidential fields — masked values are sent as <span className="font-mono">[MASKED]</span> only.
                     </p>
                   </div>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    fileResult.storage.stored ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {fileResult.storage.stored ? 'Stored in Cloudinary' : 'In-memory only'}
-                  </span>
+                  <div className="flex gap-1.5">
+                    {fileResult.ocr_engine === 'document_ai' && (
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-700">Document AI</span>
+                    )}
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      fileResult.storage.stored ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
+                    }`}>
+                      {fileResult.storage.stored ? 'Stored in Cloudinary' : 'In-memory only'}
+                    </span>
+                  </div>
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">{fileResult.storage.note}</p>
 
@@ -249,7 +255,7 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
                       <input aria-label={`Field ${i + 1} label`} className={field} value={f.label}
                         onChange={(e) => setField(i, { label: e.target.value })} />
                       {f.masked ? (
-                        <span className="truncate rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-400" aria-label={`Field ${i + 1} value masked}>
+                        <span className="truncate rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-400" aria-label={`Field ${i + 1} value masked`}>
                           •••••••• sent as [MASKED]
                         </span>
                       ) : (
