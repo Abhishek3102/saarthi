@@ -2,7 +2,7 @@
 
 ## Objective
 
-Replace the placeholder root `AGENTS.md` with accurate, concise engineering instructions for Saarthi, the hospital-expense and recovery companion whose promise is “No Family Fights Alone.” Treat “Saarthi” as the canonical product name; retain existing “Raahat” spellings only when referring to code, API, cookie, or configuration identifiers that have not been renamed.
+Replace the placeholder root `AGENTS.md` with accurate, concise engineering instructions for Saarthi, the hospital-expense and recovery companion whose promise is “No Family Fights Alone.” Treat “Saarthi” as the canonical product name; retain existing “Saarthi” spellings only when referring to code, API, cookie, or configuration identifiers that have not been renamed.
 
 ## Scope
 
@@ -18,7 +18,7 @@ Document the implemented web and API layers, deterministic financial engines, pe
 ## Constraints
 
 - Do not change application code, tests, dependencies, configuration, API behavior, or product documents.
-- Do not rename legacy `Raahat` identifiers.
+- Do not rename legacy `Saarthi` identifiers.
 - Keep the instructions direct and small enough to guide future implementation without repeating the full idea documents.
 - State that real payments, lender underwriting, insurer decisions, medical advice, live partner integrations, and autonomous external actions are out of scope unless separately authorized and designed.
 - Preserve the existing approval-first workflow: inspect the relevant implementation, prepare a focused implementation prompt, get explicit approval, implement, run appropriate checks, and report exact verification steps.

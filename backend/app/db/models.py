@@ -1,4 +1,4 @@
-"""MongoDB document models for Raahat.
+"""MongoDB document models for Saarthi.
 
 The schema mirrors the previous SQL tables one-to-one: every collection keeps
 the name and fields of the table it replaced, and every user-owned document
@@ -215,7 +215,7 @@ class LoanEntry(Doc):
 
 
 class RejectionRecord(Doc):
-    """Raahat's own rejection-reason registry — the data IRDAI does not publish."""
+    """Saarthi's own rejection-reason registry — the data IRDAI does not publish."""
 
     collection = "rejection_records"
 

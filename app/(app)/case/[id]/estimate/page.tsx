@@ -195,7 +195,7 @@ export default function EstimatePage({ params }: { params: Promise<{ id: string 
           )}
 
           <p className="text-center text-[11px] text-slate-400">
-            Calculated by Raahat rules engine v{result.policy ? '2026.11' : ''} · deterministic, unit-tested. Exact: {inrFull(result.family_pays)}
+            Calculated by Saarthi rules engine v{result.policy ? '2026.11' : ''} · deterministic, unit-tested. Exact: {inrFull(result.family_pays)}
           </p>
         </section>
       )}

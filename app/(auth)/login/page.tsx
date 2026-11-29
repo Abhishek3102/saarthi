@@ -7,9 +7,9 @@ import { useAuth } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 
 const DEMO_PERSONAS = [
-  { email: 'rajesh.demo@raahat.in', name: 'Rajesh Sharma', tag: 'Sunita: underpaid claim, recovering' },
-  { email: 'kavita.demo@raahat.in', name: 'Kavita Rao', tag: 'Rameshwar: at hospital right now' },
-  { email: 'imran.demo@raahat.in', name: 'Imran Khan', tag: 'No insurance, funding the gap' },
+  { email: 'rajesh.demo@saarthi.in', name: 'Rajesh Sharma', tag: 'Sunita: underpaid claim, recovering' },
+  { email: 'kavita.demo@saarthi.in', name: 'Kavita Rao', tag: 'Rameshwar: at hospital right now' },
+  { email: 'imran.demo@saarthi.in', name: 'Imran Khan', tag: 'No insurance, funding the gap' },
 ]
 
 export default function LoginPage() {
@@ -38,7 +38,7 @@ export default function LoginPage() {
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
         <div className="mb-8 text-center">
           <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-2xl font-bold text-white backdrop-blur">रा</span>
-          <h1 className="text-2xl font-bold text-white">Raahat</h1>
+          <h1 className="text-2xl font-bold text-white">Saarthi</h1>
           <p className="mt-1 text-sm text-indigo-200">From admission to the last EMI — no money surprises.</p>
         </div>
 
@@ -66,7 +66,7 @@ export default function LoginPage() {
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
           <p className="mt-4 text-center text-xs text-slate-500">
-            New to Raahat?{' '}
+            New to Saarthi?{' '}
             <Link href="/register" className="font-medium text-indigo-700 hover:underline">Create an account</Link>
           </p>
         </form>
@@ -79,7 +79,7 @@ export default function LoginPage() {
                 key={p.email}
                 type="button"
                 disabled={busy}
-                onClick={() => doLogin(p.email, 'raahat-demo')}
+                onClick={() => doLogin(p.email, 'saarthi-demo')}
                 className="flex w-full items-center justify-between rounded-xl bg-white/10 px-3 py-2.5 text-left transition-colors hover:bg-white/20 disabled:opacity-50"
               >
                 <span>

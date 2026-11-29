@@ -71,7 +71,7 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <section>
         <h1 className="text-xl font-bold text-slate-900">What&apos;s happening, {user?.name.split(' ')[0]}?</h1>
-        <p className="mt-1 text-sm text-slate-500">Pick the situation. Raahat takes it from there.</p>
+        <p className="mt-1 text-sm text-slate-500">Pick the situation. Saarthi takes it from there.</p>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3">
@@ -155,7 +155,7 @@ export default function DashboardPage() {
       </section>
 
       <section className="rounded-2xl bg-gradient-to-br from-indigo-700 to-indigo-900 p-5 text-white">
-        <p className="text-sm font-semibold">The Raahat promise</p>
+        <p className="text-sm font-semibold">The Saarthi promise</p>
         <ul className="mt-2 space-y-1.5 text-xs text-indigo-100">
           <li>· Every rupee is calculated by a tested rules engine — the AI never does math.</li>
           <li>· Documents are masked before anything leaves your vault.</li>

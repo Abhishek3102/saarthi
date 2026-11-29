@@ -1,4 +1,4 @@
-"""ElevenLabs voice service for Raahat Saathi.
+"""ElevenLabs voice service for Saarthi.
 
 Two capabilities, both credit-conscious:
 
@@ -20,7 +20,7 @@ import httpx
 
 from app.core.config import settings
 
-logger = logging.getLogger("raahat.voice")
+logger = logging.getLogger("saarthi.voice")
 
 TIMEOUT_SECONDS = 60
 _BASE = "https://api.elevenlabs.io/v1"

@@ -48,14 +48,14 @@ def send_urgent_sms(to_phone: str, message: str) -> dict:
 
 def discharge_breach_message(patient_name: str, timer_label: str) -> str:
     return (
-        f"RAAHAT ALERT: {timer_label} SLA breached for {patient_name}. "
+        f"SAARTHI ALERT: {timer_label} SLA breached for {patient_name}. "
         "Per IRDAI May-2024 circular, extra bed/room charges caused by the insurer's delay "
-        "must be borne by the insurer. Open Raahat to send the ready-made escalation."
+        "must be borne by the insurer. Open Saarthi to send the ready-made escalation."
     )
 
 
 def recovery_message(patient_name: str, amount: float) -> str:
     return (
-        f"RAAHAT: Good news! Rs {amount:,.0f} recovered for {patient_name}'s claim. "
-        "Open Raahat to prepay the medical loan and see your interest savings."
+        f"SAARTHI: Good news! Rs {amount:,.0f} recovered for {patient_name}'s claim. "
+        "Open Saarthi to prepay the medical loan and see your interest savings."
     )

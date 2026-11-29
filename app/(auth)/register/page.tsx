@@ -37,7 +37,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-indigo-950 via-indigo-900 to-slate-900">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-10">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold text-white">Create your Raahat account</h1>
+          <h1 className="text-2xl font-bold text-white">Create your Saarthi account</h1>
           <p className="mt-1 text-sm text-indigo-200">Your family&apos;s cover, ready before the hospital asks.</p>
         </div>
         <form className="rounded-2xl bg-white p-6 shadow-xl" onSubmit={onSubmit}>

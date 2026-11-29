@@ -42,7 +42,7 @@ async def _chat_json(system: str, user: str, schema: dict) -> dict | None:
         ],
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": "raahat_extraction", "strict": True, "schema": schema},
+            "json_schema": {"name": "saarthi_extraction", "strict": True, "schema": schema},
         },
     }
     try:
@@ -142,14 +142,14 @@ BILL_SCHEMA = {
 
 
 EXTRACT_SYSTEM = (
-    "You are Raahat's document reader for Indian health insurance. Extract ONLY what the "
+    "You are Saarthi's document reader for Indian health insurance. Extract ONLY what the "
     "document actually says. Every field must include the page number and a verbatim snippet "
     "as evidence. If a field is not stated, return null for it — never guess. Do not compute "
     "any amounts; extraction only."
 )
 
 BILL_SYSTEM = (
-    "You are Raahat's medical bill reader. Classify each line item into the allowed categories. "
+    "You are Saarthi's medical bill reader. Classify each line item into the allowed categories. "
     "Copy amounts exactly as printed. List insurer deductions exactly as stated with their note. "
     "Do not compute totals; extraction only."
 )
@@ -196,10 +196,10 @@ async def draft_appeal(context: dict) -> str | None:
 
 
 SAATHI_SYSTEM = (
-    "You are Raahat Saathi, a warm, plain-speaking money companion for families in a hospital "
+    "You are Saarthi, a warm, plain-speaking money companion for families in a hospital "
     "crisis. Answer ONLY from the case data provided as JSON. Show rupee figures exactly as "
     "given — never calculate. If the answer is not in the data, say so and suggest the next "
-    "Raahat step. Reply in the user's language (Hindi in Devanagari or English as asked)."
+    "Saarthi step. Reply in the user's language (Hindi in Devanagari or English as asked)."
 )
 
 

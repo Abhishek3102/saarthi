@@ -11,7 +11,7 @@ from app.db.database import MongoSession, get_db
 from app.db.models import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
-COOKIE_NAME = "raahat_token"
+COOKIE_NAME = "saarthi_token"
 
 
 def get_current_user(

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 import { apiFetch } from './api'
 
-export type RaahatUser = {
+export type SaarthiUser = {
   id: string
   name: string
   email: string
@@ -17,7 +17,7 @@ export type RaahatUser = {
 }
 
 type AuthState = {
-  user: RaahatUser | null
+  user: SaarthiUser | null
   isLoading: boolean
   /** True once at least one fresh /auth/me check has completed this mount. */
   checked: boolean
@@ -34,11 +34,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [checked, setChecked] = useState(false)
 
   const fetcher = useCallback((url: string) => {
-    return apiFetch<RaahatUser | { user: RaahatUser }>(url)
+    return apiFetch<SaarthiUser | { user: SaarthiUser }>(url)
       .then((d) => {
         setChecked(true)
         // /auth/me returns the bare user; login/register return {user}
-        return 'user' in (d as object) ? (d as { user: RaahatUser }) : { user: d as RaahatUser }
+        return 'user' in (d as object) ? (d as { user: SaarthiUser }) : { user: d as SaarthiUser }
       })
       .catch((e) => {
         setChecked(true)
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
   }, [])
 
-  const { data, isLoading, mutate } = useSWR<{ user: RaahatUser } | null>('/api/auth/me', fetcher, {
+  const { data, isLoading, mutate } = useSWR<{ user: SaarthiUser } | null>('/api/auth/me', fetcher, {
     revalidateOnMount: true,
   })
 

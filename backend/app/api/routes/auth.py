@@ -19,7 +19,7 @@ from app.schemas.schemas import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-COOKIE_NAME = "raahat_token"
+COOKIE_NAME = "saarthi_token"
 
 
 def _set_cookie(response: Response, token: str) -> None:

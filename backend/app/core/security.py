@@ -29,7 +29,7 @@ def create_access_token(subject: str) -> str:
         "sub": subject,
         "iat": now,
         "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-        "iss": "raahat-api",
+        "iss": "saarthi-api",
     }
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
@@ -42,7 +42,7 @@ def decode_access_token(token: str) -> str | None:
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
             options={"require": ["exp", "sub", "iat"]},
-            issuer="raahat-api",
+            issuer="saarthi-api",
         )
         return str(payload["sub"])
     except jwt.PyJWTError:

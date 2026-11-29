@@ -187,7 +187,7 @@ def build_sos_plan(
              f"{best['total_cost']:,.0f} in interest+fees. Cheaper than app loans by Rs "
              f"{offers[-1]['total_cost'] - best['total_cost']:,.0f}.",
              remaining, "borrow",
-             "Approve to lock this amount and tenure; Raahat drafts the comparison sheet.")
+             "Approve to lock this amount and tenure; Saarthi drafts the comparison sheet.")
 
     return {
         "sos_version": SOS_VERSION,

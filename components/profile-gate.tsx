@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth'
  *
  * Before asking anything personal, the user gets a clear choice: share a few
  * details for precise, accurate suggestions — or skip. Nothing is required to
- * use Raahat; the profile only sharpens the persona engine behind Money SOS
+ * use Saarthi; the profile only sharpens the persona engine behind Money SOS
  * and the Debt Safety Radar.
  */
 export function ProfileGate() {
@@ -60,9 +60,9 @@ export function ProfileGate() {
       <p className="text-xs font-bold uppercase tracking-wide text-indigo-600">Optional · takes 30 seconds</p>
       <h2 className="mt-1 text-base font-bold text-slate-900">Would you like precise, accurate suggestions?</h2>
       <p className="mt-1 text-sm text-slate-600">
-        Raahat can tailor every recommendation to your family&apos;s real situation — the right schemes, the right
+        Saarthi can tailor every recommendation to your family&apos;s real situation — the right schemes, the right
         guardrails, the right loan advice. If you&apos;re comfortable sharing a few details, it helps a lot. If not,
-        Raahat still works fully with sensible defaults.
+        Saarthi still works fully with sensible defaults.
       </p>
 
       <label htmlFor="profile-choice" className="mt-3 block text-xs font-semibold text-slate-700">

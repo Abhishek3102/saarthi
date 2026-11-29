@@ -1,4 +1,4 @@
-"""Raahat user segmentation — pre-coded scoring formulas, not a black box.
+"""Saarthi user segmentation — pre-coded scoring formulas, not a black box.
 
 Every family is different, so advice must be different. Users are classified
 into one of four personas using transparent weighted formulas over the data
@@ -27,19 +27,19 @@ PERSONA_LABELS = {
 
 PERSONA_GUIDANCE = {
     "crisis_family": (
-        "Every rupee of the hospital gap is urgent. Raahat leads with wrongful-deduction "
+        "Every rupee of the hospital gap is urgent. Saarthi leads with wrongful-deduction "
         "recovery, scheme cover and hospital negotiation before any borrowing."
     ),
     "genz_first_borrower": (
-        "Small loans stack quietly. Raahat watches concurrent-loan count and total cost "
+        "Small loans stack quietly. Saarthi watches concurrent-loan count and total cost "
         "first, and treats refinancing as a red flag, not a solution."
     ),
     "gig_variable_earner": (
         "Income arrives unevenly, so EMI safety is judged against your worst month, not "
-        "your best. Raahat keeps buffers visible before suggesting any new EMI."
+        "your best. Saarthi keeps buffers visible before suggesting any new EMI."
     ),
     "salaried_stable": (
-        "Steady income is your strength. Raahat focuses on protecting it: challenging "
+        "Steady income is your strength. Saarthi focuses on protecting it: challenging "
         "wrong deductions and keeping borrowing to the exact remainder."
     ),
 }

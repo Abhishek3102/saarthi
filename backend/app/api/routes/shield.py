@@ -21,7 +21,7 @@ def score(payload: dict, user: User = Depends(get_current_user)):
 
 @router.post("/rejections")
 def record_rejection(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
-    """Log a rejection reason into Raahat's registry (the data IRDAI lacks)."""
+    """Log a rejection reason into Saarthi's registry (the data IRDAI lacks)."""
     reason = str(payload.get("reason_code", "other"))
     if reason not in shield_engine.REJECTION_REASONS:
         reason = "other"

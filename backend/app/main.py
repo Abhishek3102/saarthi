@@ -1,4 +1,4 @@
-"""Raahat API entrypoint."""
+"""Saarthi API entrypoint."""
 from __future__ import annotations
 
 from fastapi import FastAPI, Request, status
