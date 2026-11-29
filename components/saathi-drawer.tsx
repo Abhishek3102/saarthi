@@ -126,8 +126,45 @@ export function SaathiDrawer() {
 
   // ── Mic ───────────────────────────────────────────────────────────────────
 
+  function startBrowserSpeech(): boolean {
+    const SR = (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any }).SpeechRecognition
+      || (window as unknown as { webkitSpeechRecognition?: any }).webkitSpeechRecognition
+    if (!SR) return false
+    try {
+      const rec = new SR()
+      rec.lang = 'en-IN'
+      rec.interimResults = false
+      rec.maxAlternatives = 1
+      setListening(true)
+      rec.onresult = async (ev: any) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript?.trim()
+        setListening(false)
+        if (transcript) {
+          setQuestion(transcript)
+          await sendQuestion(transcript)
+        }
+      }
+      rec.onerror = () => {
+        setListening(false)
+        setMessages((prev) => [...prev, { role: 'saathi', text: 'Could not hear you. Please check microphone permissions or type your question.' }])
+      }
+      rec.onend = () => setListening(false)
+      rec.start()
+      return true
+    } catch {
+      setListening(false)
+      return false
+    }
+  }
+
   async function toggleMic() {
-    if (listening) { mediaRef.current?.stop(); return }
+    if (listening) { mediaRef.current?.stop(); setListening(false); return }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      if (!startBrowserSpeech()) {
+        setMessages((prev) => [...prev, { role: 'saathi', text: 'Microphone is not supported in this browser.' }])
+      }
+      return
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const recorder = new MediaRecorder(stream)
@@ -137,7 +174,10 @@ export function SaathiDrawer() {
         stream.getTracks().forEach((t) => t.stop())
         setListening(false)
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        if (blob.size < 1000) return
+        if (blob.size < 500) {
+          setMessages((prev) => [...prev, { role: 'saathi', text: 'Recording was too short. Hold or speak a little longer.' }])
+          return
+        }
         setBusy(true)
         try {
           const form = new FormData()
@@ -154,7 +194,9 @@ export function SaathiDrawer() {
             await sendQuestion(data.text)
           }
         } catch {
-          // Keep manual text input active
+          if (!startBrowserSpeech()) {
+            setMessages((prev) => [...prev, { role: 'saathi', text: 'Voice transcription failed. Please type your question.' }])
+          }
         } finally {
           setBusy(false)
         }
@@ -164,6 +206,9 @@ export function SaathiDrawer() {
       setListening(true)
     } catch {
       setListening(false)
+      if (!startBrowserSpeech()) {
+        setMessages((prev) => [...prev, { role: 'saathi', text: 'Microphone access denied. Please allow mic permission in your browser.' }])
+      }
     }
   }
 
