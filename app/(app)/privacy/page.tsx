@@ -53,7 +53,7 @@ export default function PrivacyPage() {
         </ul>
         {ai && (
           <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-            AI Gateway: {ai.gateway_configured ? 'connected' : 'not configured (sample fallback active)'} · {ai.policy}
+            Google Gemini: {ai.gateway_configured ? 'connected' : 'not configured (sample fallback active)'} · {ai.policy}
           </p>
         )}
       </section>

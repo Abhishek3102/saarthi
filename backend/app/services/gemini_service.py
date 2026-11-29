@@ -1,11 +1,11 @@
-"""LLM service via the Vercel AI Gateway (OpenAI-compatible endpoint).
+"""LLM service via Google's Gemini Developer API.
 
 The LLM only READS, EXPLAINS and DRAFTS. All arithmetic happens in
 app.core.rules_engine. Every extraction field must carry a page reference and
 verbatim snippet; if the model cannot ground a field it returns null and the
 UI asks the user to confirm manually.
 
-If no AI Gateway key is available the service degrades gracefully: callers
+If no Gemini API key is available the service degrades gracefully: callers
 receive None and the API falls back to sample-document extraction (the
 blueprint's "safety net" so the demo survives a network failure).
 """
@@ -14,7 +14,8 @@ from __future__ import annotations
 import json
 import os
 
-import httpx
+from google import genai
+from google.genai import types
 
 from app.core.config import settings
 
@@ -22,42 +23,69 @@ TIMEOUT_SECONDS = 45
 
 
 def _api_key() -> str:
-    return os.getenv("AI_GATEWAY_API_KEY", "")
+    return os.getenv("GEMINI_API_KEY", "")
 
 
 def gateway_available() -> bool:
     return bool(_api_key())
 
 
+def _gemini_schema(schema: dict) -> dict:
+    if isinstance(schema, list):
+        return [_gemini_schema(value) for value in schema]
+    if not isinstance(schema, dict):
+        return schema
+    converted = {key: _gemini_schema(value) for key, value in schema.items()}
+    schema_type = converted.get("type")
+    if isinstance(schema_type, list) and "null" in schema_type:
+        converted["type"] = next(value for value in schema_type if value != "null")
+        converted["nullable"] = True
+    return converted
+
+
 async def _chat_json(system: str, user: str, schema: dict) -> dict | None:
-    """Call the gateway with a strict JSON response format. None on failure."""
+    """Call Gemini with a strict JSON response schema. None on failure."""
     key = _api_key()
     if not key:
         return None
-    body = {
-        "model": settings.AI_MODEL,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ],
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {"name": "raahat_extraction", "strict": True, "schema": schema},
-        },
-    }
+    client = None
     try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
-            resp = await client.post(
-                f"{settings.AI_GATEWAY_BASE_URL}/chat/completions",
-                headers={"Authorization": f"Bearer {key}"},
-                json=body,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            content = data["choices"][0]["message"]["content"]
-            return json.loads(content)
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000))
+        response = await client.aio.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=user,
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                response_schema=_gemini_schema(schema),
+            ),
+        )
+        return json.loads(response.text) if response.text else None
     except Exception:
         return None
+    finally:
+        if client is not None:
+            await client.aio.aclose()
+
+
+async def _chat_text(system: str, user: str) -> str | None:
+    key = _api_key()
+    if not key:
+        return None
+    client = None
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000))
+        response = await client.aio.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=user,
+            config=types.GenerateContentConfig(system_instruction=system),
+        )
+        return response.text
+    except Exception:
+        return None
+    finally:
+        if client is not None:
+            await client.aio.aclose()
 
 
 POLICY_SCHEMA = {
@@ -172,27 +200,7 @@ APPEAL_SYSTEM = (
 
 async def draft_appeal(context: dict) -> str | None:
     user = json.dumps(context, ensure_ascii=False, default=str)
-    key = _api_key()
-    if not key:
-        return None
-    body = {
-        "model": settings.AI_MODEL,
-        "messages": [
-            {"role": "system", "content": APPEAL_SYSTEM},
-            {"role": "user", "content": user},
-        ],
-    }
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
-            resp = await client.post(
-                f"{settings.AI_GATEWAY_BASE_URL}/chat/completions",
-                headers={"Authorization": f"Bearer {key}"},
-                json=body,
-            )
-            resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
-    except Exception:
-        return None
+    return await _chat_text(APPEAL_SYSTEM, user)
 
 
 SAATHI_SYSTEM = (
@@ -205,24 +213,4 @@ SAATHI_SYSTEM = (
 
 async def saathi_reply(question: str, case_context: dict) -> str | None:
     user = f"CASE DATA:\n{json.dumps(case_context, ensure_ascii=False, default=str)}\n\nQUESTION: {question}"
-    key = _api_key()
-    if not key:
-        return None
-    body = {
-        "model": settings.AI_MODEL,
-        "messages": [
-            {"role": "system", "content": SAATHI_SYSTEM},
-            {"role": "user", "content": user},
-        ],
-    }
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS) as client:
-            resp = await client.post(
-                f"{settings.AI_GATEWAY_BASE_URL}/chat/completions",
-                headers={"Authorization": f"Bearer {key}"},
-                json=body,
-            )
-            resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"]
-    except Exception:
-        return None
+    return await _chat_text(SAATHI_SYSTEM, user)

@@ -73,6 +73,6 @@ def wipe(user: User = Depends(get_current_user), db: MongoSession = Depends(get_
 def ai_calls(user: User = Depends(get_current_user)):
     return {
         "gateway_configured": gemini_service.gateway_available(),
-        "model": gemini_service.settings.AI_MODEL if hasattr(gemini_service, "settings") else None,
+        "model": gemini_service.settings.GEMINI_MODEL,
         "policy": "Only redacted text is sent to the model. Amounts are computed by the deterministic rules engine, never by the LLM.",
     }

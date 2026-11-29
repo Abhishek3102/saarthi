@@ -60,9 +60,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
 
-    # AI (Vercel AI Gateway, OpenAI-compatible endpoint; zero-config in v0)
-    AI_GATEWAY_BASE_URL: str = "https://ai-gateway.vercel.sh/v1"
-    AI_MODEL: str = "google/gemini-3.5-flash-lite"
+    # Google Gemini Developer API
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     # Blockchain anchoring (Ethereum Sepolia). Without a funded key the
     # service records verifiable local hashes and labels them as demo anchors.

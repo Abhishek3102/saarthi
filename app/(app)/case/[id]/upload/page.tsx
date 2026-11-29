@@ -147,7 +147,7 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                 result.ai_mode === 'live_gateway' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
               }`}>
-                {result.ai_mode === 'live_gateway' ? 'AI Gateway' : 'sample fallback'}
+                {result.ai_mode === 'live_gateway' ? 'Google Gemini' : 'sample fallback'}
               </span>
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
