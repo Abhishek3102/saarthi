@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     # Google Gemini Developer API
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
+    # Cloudinary (user-managed credentials). Optional: without them, uploaded
+    # files are OCR'd in memory and the original is never stored anywhere.
+    CLOUDINARY_CLOUD_NAME: str = os.getenv("CLOUDINARY_CLOUD_NAME", "")
+    CLOUDINARY_API_KEY: str = os.getenv("CLOUDINARY_API_KEY", "")
+    CLOUDINARY_API_SECRET: str = os.getenv("CLOUDINARY_API_SECRET", "")
+    MAX_FILE_BYTES: int = 10 * 1024 * 1024
+
     # Blockchain anchoring (Ethereum Sepolia). Without a funded key the
     # service records verifiable local hashes and labels them as demo anchors.
     SEPOLIA_RPC_URL: str = os.getenv("SEPOLIA_RPC_URL", "")

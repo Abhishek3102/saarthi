@@ -98,6 +98,7 @@ class DocumentIn(BaseModel):
     doc_type: str = Field(pattern=r"^(POLICY|ESTIMATE|FINAL_BILL|APPROVAL_LETTER)$")
     text: str = Field(min_length=20, max_length=200_000)
     keep_fields: list[str] = Field(default_factory=list)
+    user_masked_fields: list[str] = Field(default_factory=list)
     consent_purpose: str = Field(default="estimate-and-checks", max_length=120)
 
 

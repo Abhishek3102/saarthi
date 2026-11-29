@@ -214,3 +214,36 @@ SAATHI_SYSTEM = (
 async def saathi_reply(question: str, case_context: dict) -> str | None:
     user = f"CASE DATA:\n{json.dumps(case_context, ensure_ascii=False, default=str)}\n\nQUESTION: {question}"
     return await _chat_text(SAATHI_SYSTEM, user)
+
+OCR_SYSTEM = (
+    "You are an OCR engine for Indian hospital and insurance documents. Transcribe "
+    "EVERY piece of text in the document verbatim, in the original reading order. "
+    "When the document shows a label with a value, output it as 'Label: value' "
+    "(e.g. 'Patient Name: Sunita Sharma', 'GRAND TOTAL: Rs 1,66,000'). Keep names, "
+    "amounts, dates, IDs and phone numbers exactly as printed. Do not summarise, "
+    "translate, calculate, or invent anything that is not visible."
+)
+
+
+async def ocr_image(data: bytes, mime_type: str) -> str | None:
+    """Transcribe a document photo to text. None on failure."""
+    key = _api_key()
+    if not key:
+        return None
+    client = None
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000))
+        response = await client.aio.models.generate_content(
+            model=settings.GEMINI_MODEL,
+            contents=[
+                types.Part.from_text(text="Transcribe all text from this document image."),
+                types.Part.from_bytes(data=data, mime_type=mime_type),
+            ],
+            config=types.GenerateContentConfig(system_instruction=OCR_SYSTEM),
+        )
+        return response.text or None
+    except Exception:
+        return None
+    finally:
+        if client is not None:
+            await client.aio.aclose()
