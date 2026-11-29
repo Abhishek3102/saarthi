@@ -1,0 +1,24 @@
+HEALTH INSURANCE POLICY SCHEDULE
+Insurer: Star Health & Allied Insurance Co. Ltd.
+Policy Name: Family Health Optima Insurance Plan
+Policy Number: P/161118/01/2026/004521
+Policy Period: 01/01/2026 to 31/12/2026
+
+INSURED PERSON DETAILS:
+Primary Insured: Rajesh Sharma (Age: 46, Gender: Male, Relation: Self)
+Insured Member 2: Sunita Sharma (Age: 43, Gender: Female, Relation: Spouse)
+UHID / TPA Card ID: MED-882194012
+
+SUM INSURED & COVERAGE LIMITS:
+Basic Sum Insured: Rs. 5,00,000 (Five Lakh Rupees)
+Cumulative Bonus: Rs. 50,000
+Total Floating Sum Insured: Rs. 5,50,000
+
+KEY TERMS AND LIMITS:
+1. Room Rent & Boarding: Capped at 1% of Sum Insured per day (Maximum Rs. 5,000 per day for Single Standard AC Room).
+2. Proportionate Deduction: If the insured occupies a room category with a rent exceeding the eligibility limit of Rs. 5,000/day, all associated medical expenses including surgeon fees, operating theatre charges, anesthesia, and nursing charges shall be deducted proportionately.
+3. Exemption from Proportionate Deduction: Expenses on medicines, implants, medical consumables, and diagnostic tests are strictly exempt from proportionate deductions.
+4. Intensive Care Unit (ICU): Capped at 2% of Sum Insured per day (Rs. 10,000 per day).
+5. Pre-Existing Diseases (PED) Waiting Period: 36 months from initial policy commencement.
+6. Co-Payment: Nil co-pay for network hospitals. 10% co-pay on claims filed in non-network hospitals.
+7. Grievance / TPA Contact: grievance@starhealth.example | Toll-free: 1800-425-2255

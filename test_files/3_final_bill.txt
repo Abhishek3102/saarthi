@@ -1,0 +1,27 @@
+FINAL INPATIENT BILL & DISCHARGE SUMMARY
+CityCare Super Speciality Hospital, Mumbai
+Invoice No: CC-BILL-2026-90412
+Date of Admission: 20/02/2026 | Date of Discharge: 23/02/2026
+Patient Name: Sunita Sharma | UHID: UHID-88213 | IPD No: IPD-44109
+TPA / Insurer: Star Health & Allied Insurance | Policy No: P/161118/01/2026/004521
+
+ITEMISED BILLED CHARGES:
+1. Room Rent (Single Deluxe Room @ Rs. 7,500/day x 3 days): Rs. 22,500
+2. Professional Surgeon, OT & Anesthesia Fees: Rs. 90,000
+3. Medicines, Surgical Implants & Pathology Lab: Rs. 48,000
+4. Non-Payable Consumables (Gloves, sanitizer, admission kit): Rs. 5,500
+TOTAL INPATIENT BILL: Rs. 1,66,000
+
+INSURER / TPA SETTLEMENT & DEDUCTIONS BREAKDOWN:
+Total Bill Amount: Rs. 1,66,000
+Total Approved by Insurer: Rs. 98,500
+Total Deductions: Rs. 67,500
+
+DEDUCTIONS ITEMIZED:
+1. Room Rent in excess of policy limit (Rs. 7,500 vs Rs. 5,000 limit = Rs. 2,500/day x 3 days): Rs. 7,500
+2. Proportionate deduction on Surgery, OT & Nursing charges (33.3% cut due to room excess): Rs. 30,000
+3. Proportionate deduction on Pharmacy & Medicines: Rs. 16,000
+4. Non-payable consumable items (Schedule I exclusions): Rs. 5,500
+5. System copay / administrative deduction: Rs. 8,500
+
+Amount Demanded from Patient at Discharge Desk: Rs. 67,500
