@@ -426,17 +426,87 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
             <h4 className="text-xs font-bold text-[var(--color-ink)] mb-2">Extracted structured terms</h4>
             <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               {Object.entries(result.extracted)
-                .filter(([k]) => !k.startsWith('_') && k !== 'evidence')
+                .filter(([k]) => !k.startsWith('_') && k !== 'evidence' && k !== 'line_items' && k !== 'deductions' && k !== 'sub_limits')
                 .map(([k, v]) => (
                   <div key={k} className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-2.5">
                     <dt className="text-xs font-medium text-[var(--color-muted)]">{k.replaceAll('_', ' ')}</dt>
                     <dd className="mt-0.5 font-bold font-mono text-[var(--color-ink)]">
-                      {(typeof v === 'number' && (k.includes('insured') || k.includes('limit'))) ? inr(Number(v)) : String(v ?? '—')}
+                      {(typeof v === 'number' && (k.includes('insured') || k.includes('limit') || k.includes('rent') || k.includes('amount')))
+                        ? inr(Number(v))
+                        : typeof v === 'object' && v !== null
+                        ? JSON.stringify(v)
+                        : String(v ?? '—')}
                     </dd>
                   </div>
                 ))}
             </dl>
           </div>
+
+          {Array.isArray(result.extracted.line_items) && result.extracted.line_items.length > 0 && (
+            <div>
+              <h4 className="text-xs font-bold text-[var(--color-ink)] mb-2">
+                Line items ({result.extracted.line_items.length})
+              </h4>
+              <div className="overflow-x-auto rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--color-rule-subtle)] text-[var(--color-muted)] font-medium">
+                    <tr>
+                      <th className="p-2.5">Description</th>
+                      <th className="p-2.5">Category</th>
+                      <th className="p-2.5 text-right">Qty</th>
+                      <th className="p-2.5 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-rule-subtle)] font-mono">
+                    {(result.extracted.line_items as Array<{ description?: string; category?: string; quantity?: number; amount?: number }>).map((item, idx) => (
+                      <tr key={idx} className="hover:bg-[var(--color-surface-white)]/40 transition-colors">
+                        <td className="p-2.5 text-[var(--color-ink)] font-sans">{item.description || '—'}</td>
+                        <td className="p-2.5 text-[var(--color-ink-2)]">
+                          <span className="rounded-[var(--radius-pill)] border border-[var(--color-rule-subtle)] bg-[var(--color-surface-white)] px-2 py-0.5 text-[10px]">
+                            {item.category || 'general'}
+                          </span>
+                        </td>
+                        <td className="p-2.5 text-right text-[var(--color-ink-2)]">{item.quantity ?? 1}</td>
+                        <td className="p-2.5 text-right font-bold text-[var(--color-ink)]">{typeof item.amount === 'number' ? inr(item.amount) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {Array.isArray(result.extracted.deductions) && result.extracted.deductions.length > 0 && (
+            <div>
+              <h4 className="text-xs font-bold text-[var(--color-ink)] mb-2">
+                Deductions & non-payable ({result.extracted.deductions.length})
+              </h4>
+              <div className="overflow-x-auto rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)]">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--color-rule-subtle)] text-[var(--color-muted)] font-medium">
+                    <tr>
+                      <th className="p-2.5">Deduction item</th>
+                      <th className="p-2.5">Category</th>
+                      <th className="p-2.5 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-rule-subtle)] font-mono">
+                    {(result.extracted.deductions as Array<{ label?: string; category?: string; amount?: number }>).map((d, idx) => (
+                      <tr key={idx} className="hover:bg-[var(--color-surface-white)]/40 transition-colors">
+                        <td className="p-2.5 text-[var(--color-ink)] font-sans">{d.label || '—'}</td>
+                        <td className="p-2.5 text-[var(--color-ink-2)]">
+                          <span className="rounded-[var(--radius-pill)] border border-[var(--color-rule-subtle)] bg-[var(--color-surface-white)] px-2 py-0.5 text-[10px]">
+                            {d.category || 'deduction'}
+                          </span>
+                        </td>
+                        <td className="p-2.5 text-right font-bold text-[var(--color-danger)]">{typeof d.amount === 'number' ? inr(d.amount) : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {Array.isArray(result.extracted.evidence) && (result.extracted.evidence as Array<{ field: string; page: number; verbatim_snippet: string }>).length > 0 && (
             <div>
