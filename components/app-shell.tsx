@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!checked || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="animate-pulse text-sm text-slate-500">Loading Raahat…</div>
+        <div className="animate-pulse text-sm text-slate-500">Loading Saarthi…</div>
       </div>
     )
   }
@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-3 px-4">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 text-sm font-bold text-white">रा</span>
-            <span className="text-lg font-semibold tracking-tight text-slate-900">Raahat</span>
+            <span className="text-lg font-semibold tracking-tight text-slate-900">Saarthi</span>
           </Link>
           <nav className="ml-4 hidden items-center gap-1 sm:flex">
             {NAV.map((item) => (

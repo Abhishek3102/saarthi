@@ -1,4 +1,4 @@
-"""Rejection Shield — pre-claim defence and Raahat's own rejection registry.
+"""Rejection Shield — pre-claim defence and Saarthi's own rejection registry.
 
 The problem this answers: IRDAI holds no data on WHY health claims are denied
 (parliamentary reply, reported by Insurance Business). Known themes from
@@ -11,7 +11,7 @@ complaints across insurers in FY26.
 So the Shield does two things:
 1. BEFORE filing: score the claim's rejection risk on the three known themes
    and hand the family a fix-list.
-2. AFTER a rejection: record the reason in Raahat's own registry — building
+2. AFTER a rejection: record the reason in Saarthi's own registry — building
    the dataset the regulator does not publish — and generate the escalation
    path (insurer grievance -> Bima Bharosa ombudsman) with citations.
 """
@@ -117,7 +117,7 @@ def escalation_path(amount_denied: float) -> list[dict]:
 
 
 def rejection_stats(records: list[dict]) -> dict:
-    """Aggregate Raahat's registry — the 'why' data IRDAI does not hold."""
+    """Aggregate Saarthi's registry — the 'why' data IRDAI does not hold."""
     by_reason: dict[str, int] = {}
     by_theme: dict[str, int] = {}
     total_amount = 0.0
@@ -136,6 +136,6 @@ def rejection_stats(records: list[dict]) -> dict:
         "taxonomy": REJECTION_REASONS,
         "context": (
             "IRDAI does not publish rejection reasons (parliamentary reply, Insurance Business). "
-            "Raahat records them here — your entry strengthens every other family's defence."
+            "Saarthi records them here — your entry strengthens every other family's defence."
         ),
     }

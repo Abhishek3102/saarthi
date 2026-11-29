@@ -44,7 +44,7 @@ export default function PrivacyPage() {
       </div>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">How Raahat handles your data</h2>
+        <h2 className="text-sm font-semibold text-slate-900">How Saarthi handles your data</h2>
         <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
           <li>· Aadhaar, PAN, phone, email, policy numbers and names are masked <span className="font-semibold">before</span> any AI call.</li>
           <li>· The AI reads only redacted text and only to explain — all amounts come from the tested rules engine.</li>

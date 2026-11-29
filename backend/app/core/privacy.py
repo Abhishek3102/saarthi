@@ -1,4 +1,4 @@
-"""Raahat Privacy Shield.
+"""Saarthi Privacy Shield.
 
 Regex-based PII detection and masking. Text is scrubbed BEFORE any LLM call.
 Every masking decision is returned so the UI can show a side-by-side preview

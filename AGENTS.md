@@ -1,6 +1,6 @@
 # Saarthi engineering instructions
 
-Saarthi is a hospital-expense and recovery companion for families: “No Family Fights Alone.” Existing `Raahat` names are legacy code, cookie, API, and configuration identifiers; do not rename them as part of unrelated work.
+Saarthi is a hospital-expense and recovery companion for families: “No Family Fights Alone.” Existing `Saarthi` names are legacy code, cookie, API, and configuration identifiers; do not rename them as part of unrelated work.
 
 ## 1. Workflow
 
@@ -22,7 +22,7 @@ Out of scope unless separately authorized and designed: real payments or loan or
 ## 3. Architecture
 
 - `app/` contains the Next.js App Router UI. Pages gather user input and display API results; SWR manages client-side fetching and revalidation. Shared layout, auth, API helpers, and UI components live in `components/` and `lib/`.
-- Next.js rewrites same-origin `/api/*` requests to FastAPI using `RAAHAT_BACKEND_URL`. Keep browser requests on this path; do not create a second API implementation in Next.js.
+- Next.js rewrites same-origin `/api/*` requests to FastAPI using `SAARTHI_BACKEND_URL`. Keep browser requests on this path; do not create a second API implementation in Next.js.
 - `backend/app/api/routes/` owns HTTP orchestration and authenticated ownership checks. `schemas/` validates request data, `core/` holds deterministic rules/security/privacy engines, `services/` holds optional external adapters, and `db/` holds SQLAlchemy models and persistence.
 - Python rules own money calculations and decision ordering. AI may extract, explain, or draft from supplied evidence; it must not calculate authoritative amounts or make insurer, lender, or medical decisions.
 - `backend/app/db/` defaults to SQLite and supports `DATABASE_URL` configuration. Keep database access and third-party calls server-side.
@@ -65,7 +65,7 @@ The FastAPI routers are mounted under `/api`. Preserve these current methods and
 ## 7. Security and privacy
 
 - Never expose JWT signing secrets, AI Gateway keys, Twilio credentials, ElevenLabs keys, Sepolia keys, or database credentials to the browser or a `NEXT_PUBLIC_*` variable. Configure them on the backend and never commit them. Development may use the ignored generated `backend/.jwt_secret` fallback; deployment secrets belong in the environment/secret manager.
-- Authentication uses the legacy `raahat_token` HttpOnly cookie; the API also accepts bearer credentials. Preserve secure production cookie settings, auth rate limiting, validation handling, security headers, and no-store responses. Do not copy tokens into local storage.
+- Authentication uses the legacy `saarthi_token` HttpOnly cookie; the API also accepts bearer credentials. Preserve secure production cookie settings, auth rate limiting, validation handling, security headers, and no-store responses. Do not copy tokens into local storage.
 - Treat all health, insurance, and financial data as sensitive. Scope every read/write to the current user and owned case. Do not log raw credentials, source document text, or unnecessary personal data.
 - The document path records purpose consent and an audit entry, masks detected PII before document text is sent to the AI gateway, and supports a user-selected `keep_fields` list. Regex masking is incomplete; minimize outgoing data and do not treat this as complete redaction. Review every other external-service payload for unnecessary personal data. If image/PDF processing is added, redact the actual file content before external sharing.
 - Preserve user review of extracted terms and generated drafts, consent/revocation records, deletion behavior, and the distinction between demo and live service results. A recorded consent is not a substitute for checking that the requested purpose is authorized.

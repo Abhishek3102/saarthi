@@ -1,4 +1,4 @@
-"""Raahat backend configuration.
+"""Saarthi backend configuration.
 
 Secrets are read from the environment. The JWT secret is auto-generated and
 persisted to a local, git-ignored file on first boot so restarts keep existing
@@ -34,9 +34,9 @@ def _load_or_create_jwt_secret() -> str:
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Raahat API"
+    APP_NAME: str = "Saarthi API"
     VERSION: str = "1.0.0"
-    ENVIRONMENT: str = os.getenv("RAAHAT_ENV", "development")
+    ENVIRONMENT: str = os.getenv("SAARTHI_ENV", "development")
 
     # Security
     JWT_SECRET_KEY: str = _load_or_create_jwt_secret()
@@ -47,14 +47,14 @@ class Settings(BaseSettings):
     # Database (MongoDB Atlas; swappable via MONGODB_URI).
     # Same schema as before: one collection per former SQL table.
     MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
-    MONGODB_DB: str = os.getenv("MONGODB_DB", "raahat")
+    MONGODB_DB: str = os.getenv("MONGODB_DB", "saarthi")
 
     # Local scratch dir (TTS audio cache etc.), outside the Next.js tree so
     # writes never trigger the frontend dev server's file watcher.
-    _DATA_DIR = Path.home() / ".raahat-data"
+    _DATA_DIR = Path.home() / ".saarthi-data"
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    # CORS: only the Raahat frontend may call the API
+    # CORS: only the Saarthi frontend may call the API
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",

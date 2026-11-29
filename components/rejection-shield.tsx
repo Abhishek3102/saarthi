@@ -30,7 +30,7 @@ const BAND_STYLE: Record<string, string> = {
 }
 
 /**
- * Rejection Shield — pre-claim defence plus Raahat's own rejection registry.
+ * Rejection Shield — pre-claim defence plus Saarthi's own rejection registry.
  *
  * IRDAI holds no data on WHY claims are denied; the known themes are
  * non-disclosure, exclusions and procedural mistakes. This component scores
@@ -137,7 +137,7 @@ export function RejectionShield({ caseId }: { caseId: string }) {
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="text-sm font-semibold text-slate-900">Was a claim rejected? Record it.</h3>
         <p className="mt-1 text-xs text-slate-500">
-          Insurers don&apos;t have to explain rejections to the regulator — so Raahat keeps the registry itself.
+          Insurers don&apos;t have to explain rejections to the regulator — so Saarthi keeps the registry itself.
           Your entry (anonymised in the aggregate) sharpens every family&apos;s defence.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

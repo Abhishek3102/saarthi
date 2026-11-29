@@ -119,7 +119,7 @@ export default function SosPage() {
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-indigo-100">
           A father is in the ICU. The billing desk says: <span className="font-semibold text-white">deposit ₹80,000 by
           morning, or treatment stops.</span> In that moment nobody can read a policy, compute a gap and compare five
-          options. Raahat does it in one press — reads your policy and bill, computes the real money gap in rupees,
+          options. Saarthi does it in one press — reads your policy and bill, computes the real money gap in rupees,
           ranks every option cheapest-first, and executes only what you approve.
         </p>
         {!assess && (

@@ -79,7 +79,7 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">Add a document</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Paste or photograph text. Raahat masks every personal identifier <span className="font-semibold">before</span> the AI sees it.
+          Paste or photograph text. Saarthi masks every personal identifier <span className="font-semibold">before</span> the AI sees it.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -143,7 +143,7 @@ export default function UploadPage({ params }: { params: Promise<{ id: string }>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">What Raahat read</h3>
+              <h3 className="text-sm font-semibold text-slate-900">What Saarthi read</h3>
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                 result.ai_mode === 'live_gateway' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
               }`}>

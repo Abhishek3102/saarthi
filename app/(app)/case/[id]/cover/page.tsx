@@ -22,7 +22,7 @@ const QUIZ = [
     q: 'A loan ad says "₹3,667/month, easy!" for ₹40,000. What must you check?',
     options: ['Only the EMI', 'Total interest and tenure, not just the EMI', 'The celebrity in the ad'],
     answer: 1,
-    why: 'EMI alone hides the cost. Raahat always shows total interest and tenure next to the EMI.',
+    why: 'EMI alone hides the cost. Saarthi always shows total interest and tenure next to the EMI.',
   },
   {
     q: 'The insurer wrongly cut ₹22,000. When is the best time to fight it?',
@@ -124,7 +124,7 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-slate-900">The Gap Ladder — cheapest money first</h2>
-        <p className="mt-1 text-xs text-slate-500">A loan is the last rung, only for the exact remainder. Fill what you have; Raahat ranks the rest.</p>
+        <p className="mt-1 text-xs text-slate-500">A loan is the last rung, only for the exact remainder. Fill what you have; Saarthi ranks the rest.</p>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {[
             ['family_share', 'Family share to fund'],

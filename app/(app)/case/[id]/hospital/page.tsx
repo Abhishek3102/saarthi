@@ -74,7 +74,7 @@ export default function HospitalPage({ params }: { params: Promise<{ id: string 
       return (
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-sm font-semibold text-slate-800">{type === 'cashless' ? 'Cashless decision' : 'Discharge approval'}</p>
-          <p className="mt-1 text-xs text-slate-500">Start the clock the moment the hospital raises the request. Raahat holds the insurer to the IRDAI deadline.</p>
+          <p className="mt-1 text-xs text-slate-500">Start the clock the moment the hospital raises the request. Saarthi holds the insurer to the IRDAI deadline.</p>
           <button type="button" disabled={busy} onClick={() => startTimer(type === 'cashless' ? 'cashless_request' : 'discharge_request')} className="mt-3 rounded-full bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50">
             Start the clock
           </button>
@@ -131,7 +131,7 @@ export default function HospitalPage({ params }: { params: Promise<{ id: string 
       <section className="rounded-2xl bg-slate-900 p-4 text-xs text-slate-300">
         <p className="font-semibold text-white">While you wait, do this</p>
         <ul className="mt-2 space-y-1">
-          <li>· Ask the billing desk for an itemised estimate — Raahat&apos;s Estimate tab shows what insurance will actually pay.</li>
+          <li>· Ask the billing desk for an itemised estimate — Saarthi&apos;s Estimate tab shows what insurance will actually pay.</li>
           <li>· Photograph every page of the bill and the approval letter into the Documents tab.</li>
           <li>· Note the TPA desk name and time of request — it strengthens any later escalation.</li>
         </ul>

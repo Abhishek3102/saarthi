@@ -1,4 +1,4 @@
-"""Raahat Saathi: grounded Q&A over the user's own case data.
+"""Saarthi: grounded Q&A over the user's own case data.
 
 The assistant answers ONLY from case data fetched server-side. It never
 computes amounts; the rules engine already produced every number it quotes.

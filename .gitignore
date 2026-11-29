@@ -29,7 +29,7 @@ yarn-error.log*
 next-env.d.ts
 # Backend
 backend/.venv/
-backend/raahat.db*
+backend/saarthi.db*
 backend/.jwt_secret
 backend/__pycache__/
 **/__pycache__/

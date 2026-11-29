@@ -1,6 +1,6 @@
 """Seeds the 3 demo personas. Seeded records use the SAME schema and the SAME
 calculation endpoints as a live user — nothing is pre-baked that the engine
-cannot recompute. Demo password for all seeded accounts: raahat-demo
+cannot recompute. Demo password for all seeded accounts: saarthi-demo
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from app.db.models import (
 )
 from app.core import rules_engine
 
-DEMO_PASSWORD = "raahat-demo"
+DEMO_PASSWORD = "saarthi-demo"
 
 SUNITA_POLICY_TEXT = """SAMPLE POLICY DOCUMENT (for demo)
 Niva Bupa Retail Health Policy - Policy No. POL-4471902
@@ -69,7 +69,7 @@ def seed(db: MongoSession) -> None:
     now = datetime.now(timezone.utc)
 
     # ------------------------------------------------------------------ Sunita
-    rajesh = User(name="Rajesh Sharma", email="rajesh.demo@raahat.in", phone="+919820000001",
+    rajesh = User(name="Rajesh Sharma", email="rajesh.demo@saarthi.in", phone="+919820000001",
                   preferred_lang="en", role="caregiver", password_hash=hash_password(DEMO_PASSWORD),
                   is_seeded=True)
     db.add(rajesh)
@@ -148,7 +148,7 @@ def seed(db: MongoSession) -> None:
     db.add(ConsentGrant(user_id=rajesh.id, purpose="estimate-and-checks", granted=True))
 
     # -------------------------------------------------------------- Rameshwar
-    kavita = User(name="Kavita Rao", email="kavita.demo@raahat.in", phone="+919810000002",
+    kavita = User(name="Kavita Rao", email="kavita.demo@saarthi.in", phone="+919810000002",
                   preferred_lang="en", role="caregiver", password_hash=hash_password(DEMO_PASSWORD), is_seeded=True)
     db.add(kavita)
     db.flush()
@@ -170,7 +170,7 @@ def seed(db: MongoSession) -> None:
                  "proportionate_deduction": False, "waiting_periods": [], "evidence": []}))
 
     # ------------------------------------------------------------------ Imran
-    imran = User(name="Imran Khan", email="imran.demo@raahat.in", phone="+919890000003",
+    imran = User(name="Imran Khan", email="imran.demo@saarthi.in", phone="+919890000003",
                  preferred_lang="hi", role="merchant", password_hash=hash_password(DEMO_PASSWORD), is_seeded=True)
     db.add(imran)
     db.flush()

@@ -1,4 +1,4 @@
-"""Raahat deterministic rules engine.
+"""Saarthi deterministic rules engine.
 
 Golden rule: AI reads, explains and drafts. THIS module calculates. Every
 function here is pure, versioned and unit-tested so the same input always
@@ -100,7 +100,7 @@ def estimate_room_stay(
         elif category in PROTECTED_CATEGORIES and excess_ratio > 0:
             warnings.append(
                 f"{category.title()} lines are protected from proportionate deduction "
-                "(IRDAI 2020 guidance). If your insurer cuts these, Raahat flags them as challengeable."
+                "(IRDAI 2020 guidance). If your insurer cuts these, Saarthi flags them as challengeable."
             )
 
         insurer_pays += allowed

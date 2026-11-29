@@ -146,18 +146,18 @@ export function SaathiDrawer() {
         type="button"
         onClick={() => setOpen(true)}
         className="fixed bottom-5 right-5 z-50 flex h-14 items-center gap-2 rounded-full bg-indigo-700 px-5 text-sm font-semibold text-white shadow-lg shadow-indigo-900/30 transition-transform hover:scale-105"
-        aria-label="Open Raahat Saathi chat"
+        aria-label="Open Saarthi chat"
       >
         <span className="text-lg">सा</span> Ask Saathi
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Raahat Saathi">
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Saarthi">
           <button type="button" aria-label="Close chat" className="absolute inset-0 bg-slate-900/50" onClick={() => { stopAudio(); setOpen(false) }} />
           <div className="relative flex h-[80vh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-2xl sm:h-[70vh] sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <div>
-                <p className="text-sm font-semibold text-slate-900">Raahat Saathi</p>
+                <p className="text-sm font-semibold text-slate-900">Saarthi</p>
                 <p className="text-xs text-slate-500">Answers only from your case data. Never calculates.</p>
               </div>
               <button type="button" onClick={() => { stopAudio(); setOpen(false) }} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100" aria-label="Close">

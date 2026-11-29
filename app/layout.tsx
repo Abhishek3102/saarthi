@@ -4,9 +4,9 @@ import { AuthProvider } from '@/lib/auth'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Raahat — From admission to the last EMI, no money surprises',
+  title: 'Saarthi — From admission to the last EMI, no money surprises',
   description:
-    'Raahat is an AI money companion for hospital stays: estimate costs before admission, cut the bill, fund the gap cheapest-first, and recover what insurers owe you.',
+    'Saarthi is an AI money companion for hospital stays: estimate costs before admission, cut the bill, fund the gap cheapest-first, and recover what insurers owe you.',
   generator: 'v0.app',
   icons: {
     icon: [

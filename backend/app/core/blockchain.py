@@ -1,7 +1,7 @@
 """Tamper-evident anchoring on Ethereum Sepolia.
 
 With SEPOLIA_RPC_URL + SEPOLIA_PRIVATE_KEY configured, a real transaction is
-sent to the RaahatAuditRegistry contract (logAuditHash(bytes32,string)).
+sent to the SaarthiAuditRegistry contract (logAuditHash(bytes32,string)).
 Without credentials the service records the same SHA-256 commitment locally
 and clearly labels it a DEMO ANCHOR — never claiming an on-chain tx that did
 not happen. No PII ever goes on-chain; only hashes.
