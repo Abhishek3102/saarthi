@@ -6,7 +6,7 @@ computes amounts; the rules engine already produced every number it quotes.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_case_owned, get_current_user
 from app.core.config import settings
@@ -17,7 +17,7 @@ from app.services import elevenlabs_service, gemini_service
 router = APIRouter(prefix="/saathi", tags=["saathi"])
 
 
-def _case_context(db: Session, case_id: str, user: User) -> dict:
+def _case_context(db: MongoSession, case_id: str, user: User) -> dict:
     case = get_case_owned(case_id, user, db)
     docs = db.query(Document).filter(Document.case_id == case.id).all()
     calcs = db.query(Calculation).filter(Calculation.case_id == case.id).order_by(Calculation.created_at).all()
@@ -34,7 +34,7 @@ def _case_context(db: Session, case_id: str, user: User) -> dict:
 
 
 @router.post("/ask")
-async def ask(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def ask(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     question = str(payload.get("question", ""))[:1000]
     case_id = str(payload.get("case_id", ""))
     if not question:

@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_case_owned, get_current_user
 from app.core import rules_engine
@@ -22,7 +22,7 @@ from app.services.notify_service import recovery_message, send_urgent_sms
 router = APIRouter(prefix="/cases", tags=["journey"])
 
 
-def _policy_from_case(db: Session, case: Case) -> rules_engine.PolicyTerms | None:
+def _policy_from_case(db: MongoSession, case: Case) -> rules_engine.PolicyTerms | None:
     doc = (
         db.query(Document)
         .filter(Document.case_id == case.id, Document.doc_type == "POLICY")
@@ -41,12 +41,12 @@ def _policy_from_case(db: Session, case: Case) -> rules_engine.PolicyTerms | Non
     )
 
 
-def _record(db: Session, case: Case, kind: str, data_in: dict, data_out: dict) -> None:
+def _record(db: MongoSession, case: Case, kind: str, data_in: dict, data_out: dict) -> None:
     db.add(Calculation(case_id=case.id, kind=kind, input_json=data_in, output_json=data_out))
 
 
 @router.post("/{case_id}/estimate")
-def estimate(case_id: str, payload: RoomEstimateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def estimate(case_id: str, payload: RoomEstimateIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     policy = _policy_from_case(db, case)
     if not policy:
@@ -73,7 +73,7 @@ def estimate(case_id: str, payload: RoomEstimateIn, user: User = Depends(get_cur
 
 
 @router.post("/{case_id}/audit")
-def audit(case_id: str, payload: AuditIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def audit(case_id: str, payload: AuditIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     policy = _policy_from_case(db, case)
     if not policy:
@@ -87,7 +87,7 @@ def audit(case_id: str, payload: AuditIn, user: User = Depends(get_current_user)
 
 
 @router.post("/{case_id}/gap-ladder")
-def gap_ladder(case_id: str, payload: GapLadderIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def gap_ladder(case_id: str, payload: GapLadderIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     result = rules_engine.build_gap_ladder(**payload.model_dump())
     _record(db, case, "gap_ladder", payload.model_dump(), result)
@@ -97,7 +97,7 @@ def gap_ladder(case_id: str, payload: GapLadderIn, user: User = Depends(get_curr
 
 
 @router.post("/{case_id}/loan")
-def create_loan(case_id: str, payload: LoanIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_loan(case_id: str, payload: LoanIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     schedule = rules_engine.amortize(payload.principal, payload.apr, payload.tenure_months)
     loan = (
@@ -117,7 +117,7 @@ def create_loan(case_id: str, payload: LoanIn, user: User = Depends(get_current_
 
 
 @router.post("/{case_id}/loan/prepay")
-def prepay(case_id: str, payload: PrepayIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def prepay(case_id: str, payload: PrepayIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     loan = db.query(LoanAndRecovery).filter(LoanAndRecovery.case_id == case.id).first()
     if not loan:
@@ -137,7 +137,7 @@ def prepay(case_id: str, payload: PrepayIn, user: User = Depends(get_current_use
 
 
 @router.post("/{case_id}/recovery/simulate")
-def simulate_recovery(case_id: str, payload: RecoverySimulateIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def simulate_recovery(case_id: str, payload: RecoverySimulateIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Demo trigger: insurer credits the disputed amount (mocked, labelled)."""
     case = get_case_owned(case_id, user, db)
     msg = recovery_message(case.patient_name, payload.amount)
@@ -156,7 +156,7 @@ def simulate_recovery(case_id: str, payload: RecoverySimulateIn, user: User = De
 
 
 @router.post("/{case_id}/appeal")
-async def build_appeal(case_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def build_appeal(case_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Evidence-backed grievance letter. AI drafts from engine facts only."""
     case = get_case_owned(case_id, user, db)
     policy = _policy_from_case(db, case)

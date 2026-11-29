@@ -42,12 +42,15 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     BCRYPT_ROUNDS: int = 12
 
-    # Database (self-contained SQLite; swappable via DATABASE_URL).
-    # Lives OUTSIDE the Next.js project tree so DB writes never trigger the
-    # frontend dev server's file watcher into a rebuild loop.
+    # Database (MongoDB Atlas; swappable via MONGODB_URI).
+    # Same schema as before: one collection per former SQL table.
+    MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+    MONGODB_DB: str = os.getenv("MONGODB_DB", "raahat")
+
+    # Local scratch dir (TTS audio cache etc.), outside the Next.js tree so
+    # writes never trigger the frontend dev server's file watcher.
     _DATA_DIR = Path.home() / ".raahat-data"
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    DATABASE_URL: str = f"sqlite:///{_DATA_DIR / 'raahat.db'}"
 
     # CORS: only the Raahat frontend may call the API
     CORS_ORIGINS: list[str] = [

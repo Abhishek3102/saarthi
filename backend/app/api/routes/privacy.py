@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_current_user
 from app.db.database import get_db
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/privacy", tags=["privacy"])
 
 
 @router.get("/logs")
-def logs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def logs(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     rows = (
         db.query(PrivacyAuditLog)
         .filter(PrivacyAuditLog.user_id == user.id)
@@ -35,7 +35,7 @@ def logs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
 
 
 @router.get("/consents")
-def consents(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def consents(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     rows = db.query(ConsentGrant).filter(ConsentGrant.user_id == user.id).order_by(ConsentGrant.granted_at.desc()).all()
     return [
         {"id": r.id, "purpose": r.purpose, "granted": r.granted,
@@ -46,7 +46,7 @@ def consents(user: User = Depends(get_current_user), db: Session = Depends(get_d
 
 
 @router.post("/consents")
-def set_consent(payload: ConsentIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def set_consent(payload: ConsentIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     grant = ConsentGrant(user_id=user.id, purpose=payload.purpose, granted=payload.granted)
     if not payload.granted:
         grant.revoked_at = datetime.now(timezone.utc)
@@ -56,7 +56,7 @@ def set_consent(payload: ConsentIn, user: User = Depends(get_current_user), db: 
 
 
 @router.post("/wipe")
-def wipe(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def wipe(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Delete-on-request (DPDP): removes all cases, documents and logs."""
     cases = db.query(Case).filter(Case.user_id == user.id).all()
     count = len(cases)

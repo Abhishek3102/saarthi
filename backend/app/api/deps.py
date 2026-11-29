@@ -6,10 +6,8 @@ from collections import defaultdict, deque
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.orm import Session
-
 from app.core.security import decode_access_token
-from app.db.database import get_db
+from app.db.database import MongoSession, get_db
 from app.db.models import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -19,7 +17,7 @@ COOKIE_NAME = "raahat_token"
 def get_current_user(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
+    db: MongoSession = Depends(get_db),
 ) -> User:
     # Accept either an Authorization: Bearer header or the HttpOnly cookie
     # set at login (the browser client relies on the cookie).
@@ -52,7 +50,7 @@ def rate_limit_auth(request: Request) -> None:
     bucket.append(now)
 
 
-def get_case_owned(case_id: str, user: User, db: Session):
+def get_case_owned(case_id: str, user: User, db: MongoSession):
     from app.db.models import Case
 
     case = db.get(Case, case_id)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_current_user
 from app.core import shield_engine
@@ -20,7 +20,7 @@ def score(payload: dict, user: User = Depends(get_current_user)):
 
 
 @router.post("/rejections")
-def record_rejection(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def record_rejection(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Log a rejection reason into Raahat's registry (the data IRDAI lacks)."""
     reason = str(payload.get("reason_code", "other"))
     if reason not in shield_engine.REJECTION_REASONS:
@@ -40,7 +40,7 @@ def record_rejection(payload: dict, user: User = Depends(get_current_user), db: 
 
 
 @router.get("/rejections")
-def list_rejections(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_rejections(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """The user's own rejections plus the anonymised aggregate."""
     rows = (
         db.query(RejectionRecord)

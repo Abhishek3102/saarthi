@@ -4,13 +4,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 
 from app.api.deps import get_case_owned, get_current_user
 from app.core.blockchain import anchor_hash
 from app.core.config import settings
 from app.core.privacy import consent_anchor_hash, mask_text, sha256_hex
-from app.db.database import get_db
+from app.db.database import MongoSession, get_db
 from app.db.models import Case, ConsentGrant, Document, PrivacyAuditLog, User
 from app.schemas.schemas import CaseIn, DocumentIn, TimerIn
 from app.services import gemini_service
@@ -21,7 +20,7 @@ router = APIRouter(prefix="/cases", tags=["cases"])
 
 
 @router.get("")
-def list_cases(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_cases(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     cases = db.query(Case).filter(Case.user_id == user.id).order_by(Case.created_at.desc()).all()
     return [
         {
@@ -34,7 +33,7 @@ def list_cases(user: User = Depends(get_current_user), db: Session = Depends(get
 
 
 @router.post("", status_code=201)
-def create_case(payload: CaseIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_case(payload: CaseIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = Case(user_id=user.id, **payload.model_dump())
     db.add(case)
     db.commit()
@@ -43,7 +42,7 @@ def create_case(payload: CaseIn, user: User = Depends(get_current_user), db: Ses
 
 
 @router.get("/{case_id}")
-def get_case(case_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_case(case_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     docs = db.query(Document).filter(Document.case_id == case.id).all()
     return {
@@ -60,7 +59,7 @@ def get_case(case_id: str, user: User = Depends(get_current_user), db: Session =
 
 
 @router.delete("/{case_id}")
-def delete_case(case_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_case(case_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     db.delete(case)
     db.commit()
@@ -70,7 +69,7 @@ def delete_case(case_id: str, user: User = Depends(get_current_user), db: Sessio
 @router.post("/{case_id}/documents")
 async def upload_document(
     case_id: str, payload: DocumentIn,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_current_user), db: MongoSession = Depends(get_db),
 ):
     case = get_case_owned(case_id, user, db)
 
@@ -132,7 +131,7 @@ async def upload_document(
 
 
 @router.get("/{case_id}/documents/{doc_id}")
-def get_document(case_id: str, doc_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_document(case_id: str, doc_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     doc = db.get(Document, doc_id)
     if not doc or doc.case_id != case.id:
@@ -145,7 +144,7 @@ def get_document(case_id: str, doc_id: str, user: User = Depends(get_current_use
 
 
 @router.post("/{case_id}/timers")
-def start_timer(case_id: str, payload: TimerIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def start_timer(case_id: str, payload: TimerIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     case = get_case_owned(case_id, user, db)
     ts = case.timestamps_json or {}
     key = "cashless_req" if payload.timer_type == "cashless_request" else "discharge_req"
@@ -159,7 +158,7 @@ def start_timer(case_id: str, payload: TimerIn, user: User = Depends(get_current
 
 
 @router.post("/{case_id}/timers/{timer_type}/alert")
-def trigger_alert(case_id: str, timer_type: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def trigger_alert(case_id: str, timer_type: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Send the escalation SMS (live Twilio when configured, demo otherwise)."""
     case = get_case_owned(case_id, user, db)
     rule_label = "Cashless pre-authorisation" if timer_type == "cashless_request" else "Discharge approval"
