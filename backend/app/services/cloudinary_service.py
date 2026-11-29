@@ -6,7 +6,11 @@ only the extracted text is kept — the original never leaves the server.
 """
 from __future__ import annotations
 
+import logging
 import os
+import time
+
+logger = logging.getLogger("saarthi.cloudinary")
 
 
 def configured() -> bool:
@@ -17,10 +21,20 @@ def configured() -> bool:
     )
 
 
-def upload_file(data: bytes, filename: str, resource_type: str = "image") -> dict | None:
-    """Upload raw bytes to Cloudinary. Returns metadata or None on any failure."""
+def upload_file(
+    data: bytes,
+    filename: str,
+    resource_type: str = "image",
+    mime_type: str = "application/octet-stream",
+    unique_key: str = "",
+) -> dict:
+    """Upload raw bytes to Cloudinary.
+
+    Returns {"ok": True, ...metadata} on success or {"ok": False, "error": "..."}
+    on failure — the error is also logged so failed uploads are diagnosable.
+    """
     if not configured():
-        return None
+        return {"ok": False, "error": "not_configured"}
     try:
         import base64
 
@@ -33,18 +47,24 @@ def upload_file(data: bytes, filename: str, resource_type: str = "image") -> dic
             api_secret=os.getenv("CLOUDINARY_API_SECRET"),
             secure=True,
         )
-        data_uri = f"data:application/octet-stream;base64,{base64.b64encode(data).decode()}"
+        stem = filename.rsplit(".", 1)[0] or "document"
+        # Unique per upload: same-named files from different cases/users must
+        # never collide into one stored asset.
+        public_id = f"saarthi/documents/{unique_key}-{stem}-{int(time.time())}"[:140]
+        data_uri = f"data:{mime_type or 'application/octet-stream'};base64,{base64.b64encode(data).decode()}"
         result = uploader.upload(
             data_uri,
-            public_id=f"saarthi/documents/{filename.rsplit('.', 1)[0]}"[:120],
+            public_id=public_id,
             resource_type=resource_type,
             overwrite=False,
         )
         return {
+            "ok": True,
             "public_id": result.get("public_id", ""),
             "secure_url": result.get("secure_url", ""),
             "bytes": result.get("bytes", len(data)),
             "format": result.get("format", ""),
         }
-    except Exception:
-        return None
+    except Exception as exc:
+        logger.warning("Cloudinary upload failed for %s: %s", filename, exc)
+        return {"ok": False, "error": str(exc)[:200] or type(exc).__name__}

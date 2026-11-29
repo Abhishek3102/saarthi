@@ -189,13 +189,18 @@ async def upload_document_file(
     # 1. Store the original in the user's Cloudinary vault when configured.
     if cloudinary_service.configured():
         resource = "image" if ctype.startswith(IMAGE_MIME_PREFIX) else "raw"
-        uploaded = cloudinary_service.upload_file(data, name, resource_type=resource)
-        storage = (
-            {"stored": True, "provider": "cloudinary", "public_id": uploaded["public_id"],
-             "secure_url": uploaded["secure_url"], "note": "Original stored securely in your Cloudinary vault."}
-            if uploaded
-            else {"stored": False, "note": "Cloudinary upload failed — file was processed in memory only."}
+        uploaded = cloudinary_service.upload_file(
+            data, name, resource_type=resource, mime_type=ctype, unique_key=case_id[:8]
         )
+        if uploaded.get("ok"):
+            storage = {
+                "stored": True, "provider": "cloudinary", "public_id": uploaded["public_id"],
+                "secure_url": uploaded["secure_url"],
+                "note": "Original stored securely in your Cloudinary vault.",
+            }
+        else:
+            reason = uploaded.get("error", "unknown error")
+            storage = {"stored": False, "note": f"Cloudinary upload failed ({reason}) — file was processed in memory only."}
     else:
         storage = {"stored": False, "note": "Cloud storage not configured — file was processed in memory only, original not kept."}
 
