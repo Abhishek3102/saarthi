@@ -78,7 +78,7 @@ export default function EstimatePage({ params }: { params: Promise<{ id: string 
 
         <div className="mt-4">
           <label className="text-xs font-semibold text-[var(--color-ink-2)]">
-            Policy limit: <span className="font-mono">{inr(policyLimit)}/day</span>. Pick room rate to simulate:
+            Policy limit: <span className="font-mono">{inr(policyLimit)}/day</span>. Pick a room rate to estimate its impact:
           </label>
           <div className="mt-2 flex flex-wrap gap-2">
             {roomOptions.map((r) => (
@@ -176,7 +176,7 @@ export default function EstimatePage({ params }: { params: Promise<{ id: string 
           onClick={run}
           className="mt-5"
         >
-          {busy ? 'Calculating…' : 'Simulate room impact'}
+          {busy ? 'Calculating…' : 'Calculate room impact'}
         </Button>
       </section>
 

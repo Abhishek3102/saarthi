@@ -97,18 +97,22 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
     }
   }
 
-  async function simulatePrepayment() {
+  async function calculatePrepayment() {
     setBusy(true)
     try {
+      const amt = Number(form.challengeable_amount)
+      const prepayAmount = Number.isFinite(amt) && amt > 0 ? amt : 20000
       const res = await apiFetch<PrepayResult>(`/api/cases/${id}/loan/prepay`, {
         method: 'POST',
         body: JSON.stringify({
-          prepay_amount: Number(form.challengeable_amount || 20000),
-          prepay_month: 2,
+          prepay_amount: prepayAmount,
+          after_emi: 2,
         }),
       })
       setPrepay(res)
       setRecovered(true)
+    } catch (e) {
+      console.error('Prepayment simulation failed:', e)
     } finally {
       setBusy(false)
     }
@@ -195,7 +199,7 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <label className="font-medium text-[var(--color-ink)]">
-                  Simulate APR (%):
+                  APR assumption (%):
                   <input
                     type="number"
                     min={0}
@@ -231,7 +235,7 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
 
       {loan && (
         <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)] space-y-4">
-          <h3 className="text-sm font-bold text-[var(--color-ink)]">Simulated loan summary</h3>
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Loan cost estimate</h3>
           <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
             <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
               <p className="text-xs text-[var(--color-muted)]">Monthly EMI</p>
@@ -252,18 +256,18 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
           </div>
 
           <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4">
-            <h4 className="text-xs font-bold text-[var(--color-ink)]">Early prepayment simulation</h4>
+            <h4 className="text-xs font-bold text-[var(--color-ink)]">Early prepayment estimate</h4>
             <p className="mt-1 text-xs text-[var(--color-muted)]">
-              Simulate recovering wrongly withheld claim amounts after discharge and prepaying principal in Month 2.
+              Estimate interest savings if you apply a claim reimbursement to principal in month 2.
             </p>
             <Button
               variant="outline"
               size="xs"
               disabled={busy}
-              onClick={simulatePrepayment}
+              onClick={calculatePrepayment}
               className="mt-3"
             >
-              Simulate early prepayment
+              Calculate prepayment savings
             </Button>
 
             {prepay && (

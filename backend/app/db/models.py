@@ -62,7 +62,8 @@ class Doc:
         # can write `Model.field == value` / `.desc()` like with SQLAlchemy.
         # Instance attributes shadow these, so document instances keep values.
         for field_name, default in cls.FIELDS.items():
-            setattr(cls, field_name, Field(field_name, default))
+            mongo_key = "_id" if field_name == "id" else field_name
+            setattr(cls, field_name, Field(mongo_key, default))
 
     def __init__(self, **kwargs):
         for name, default in self.FIELDS.items():
