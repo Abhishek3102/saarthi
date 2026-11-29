@@ -3,7 +3,7 @@
 import useSWR from 'swr'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { apiFetch } from './api'
+import { apiFetch, ApiError } from './api'
 
 export type SaarthiUser = {
   id: string
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((e) => {
         setChecked(true)
-        if (e instanceof Error && e.status === 401) return null
+        if (e instanceof ApiError && e.status === 401) return null
         throw e
       })
   }, [])

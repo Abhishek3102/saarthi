@@ -3,6 +3,7 @@
 import { use, useState } from 'react'
 import { apiFetch, inr, inrFull } from '@/lib/api'
 import { useCase } from '../layout'
+import { Button } from '@/components/ui/button'
 
 type LadderStep = { rung: number; key: string; label: string; applied: number; available: number; remaining_after: number; note: string }
 type LadderResult = { family_share: number; steps: LadderStep[]; unfunded_remainder: number; loan_needed: boolean }
@@ -11,30 +12,30 @@ type LoanResult = { emi: number; tenure_months: number; total_interest: number; 
 type PrepayResult = { revised_tenure_months: number; revised_total_interest: number; interest_saved: number; original_total_interest: number }
 
 const OFFERS = [
-  { name: 'Hospital 0% instalment plan', apr: 0, note: 'Ask the billing desk — often available for package procedures.' },
-  { name: 'Credit card EMI', apr: 14, note: 'Convenience fee may apply; check the effective rate.' },
-  { name: 'Pre-approved personal loan', apr: 18, note: 'Fast disbursal, no collateral. The demo default.' },
-  { name: 'Credit line / BNPL', apr: 24, note: 'Convenient but expensive — last among loans.' },
+  { name: 'Hospital 0% instalment plan', apr: 0, note: 'Ask the billing desk: often available for package procedures.' },
+  { name: 'Credit card EMI', apr: 14, note: 'Convenience fee may apply; verify effective APR.' },
+  { name: 'Pre-approved personal loan', apr: 18, note: 'Fast disbursal without collateral. Standard benchmark.' },
+  { name: 'Credit line / BNPL', apr: 24, note: 'Costly short-term credit. Last option among debt sources.' },
 ]
 
 const QUIZ = [
   {
-    q: 'A loan ad says "₹3,667/month, easy!" for ₹40,000. What must you check?',
-    options: ['Only the EMI', 'Total interest and tenure, not just the EMI', 'The celebrity in the ad'],
+    q: 'A loan ad highlights "₹3,667/month easy payments" for ₹40,000. What must you examine first?',
+    options: ['Only the advertised EMI', 'Total interest and tenure length, not just EMI', 'Celebrity endorsement'],
     answer: 1,
-    why: 'EMI alone hides the cost. Saarthi always shows total interest and tenure next to the EMI.',
+    why: 'EMI alone disguises borrowing cost. Saarthi evaluates total interest and total payback.',
   },
   {
-    q: 'The insurer wrongly cut ₹22,000. When is the best time to fight it?',
-    options: ['After paying the loan', 'Before discharge — it can shrink the gap itself', 'Never, it is hopeless'],
+    q: 'The insurer made a questionable deduction of ₹22,000. When is the best time to raise an inquiry?',
+    options: ['After paying commercial loan EMIs', 'Before discharge: early clarification can reduce immediate out-of-pocket cash', 'Never'],
     answer: 1,
-    why: 'A filed query before discharge can reduce what you must arrange today.',
+    why: 'A prompt query during admission can directly lower the amount demanded at the desk.',
   },
   {
-    q: 'You have ₹30,000 savings and need ₹70,000. How much should you borrow?',
-    options: ['₹70,000', '₹40,000 — only the unfunded remainder', 'As much as the bank offers'],
+    q: 'You have ₹30,000 in savings and need ₹70,000 to clear the bill. How much should you borrow?',
+    options: ['₹70,000', '₹40,000: only the exact unfunded remainder', 'Maximum limit approved by bank'],
     answer: 1,
-    why: 'Borrowing more than the gap means paying interest on money you did not need.',
+    why: 'Borrowing beyond the exact gap incurs avoidable compound interest.',
   },
 ]
 
@@ -73,16 +74,17 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
         }),
       })
       setLadder(res)
+      setLoan(null)
       setPrepay(null)
-      setRecovered(false)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed')
+      setError(e instanceof Error ? e.message : 'Ladder calculation failed')
     } finally {
       setBusy(false)
     }
   }
 
-  async function createLoan() {
+  async function calculateLoan() {
+    if (!principal) return
     setBusy(true)
     try {
       const res = await apiFetch<LoanResult>(`/api/cases/${id}/loan`, {
@@ -95,212 +97,237 @@ export default function CoverPage({ params }: { params: Promise<{ id: string }> 
     }
   }
 
-  async function simulateRecovery() {
+  async function simulatePrepayment() {
     setBusy(true)
     try {
-      await apiFetch(`/api/cases/${id}/recovery/simulate`, { method: 'POST', body: JSON.stringify({ amount: 22000 }) })
+      const res = await apiFetch<PrepayResult>(`/api/cases/${id}/loan/prepay`, {
+        method: 'POST',
+        body: JSON.stringify({
+          prepay_amount: Number(form.challengeable_amount || 20000),
+          prepay_month: 2,
+        }),
+      })
+      setPrepay(res)
       setRecovered(true)
     } finally {
       setBusy(false)
     }
   }
 
-  async function doPrepay() {
-    setBusy(true)
-    try {
-      const res = await apiFetch<PrepayResult>(`/api/cases/${id}/loan/prepay`, {
-        method: 'POST',
-        body: JSON.stringify({ prepay_amount: 22000, after_emi: 2 }),
-      })
-      setPrepay(res)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const quiz = QUIZ[quizStep]
+  const field =
+    'mt-1 w-full rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 font-mono text-xs text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]'
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">The Gap Ladder — cheapest money first</h2>
-        <p className="mt-1 text-xs text-slate-500">A loan is the last rung, only for the exact remainder. Fill what you have; Saarthi ranks the rest.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {[
-            ['family_share', 'Family share to fund'],
-            ['savings_available', 'Savings available'],
-            ['savings_buffer', 'Emergency buffer to keep'],
-            ['challengeable_amount', 'Disputed (pending) amount'],
-            ['other_cover_available', 'Other insurance cover'],
-            ['govt_scheme_cover', 'Govt scheme cover'],
-            ['hospital_discount', 'Hospital discount offered'],
-          ].map(([key, label]) => (
-            <label key={key} className="block">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</span>
-              <input
-                type="number" min={0}
-                value={form[key as keyof typeof form]}
-                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                className="mt-0.5 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm"
-              />
-            </label>
-          ))}
+    <div className="space-y-6">
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h2 className="text-base font-bold text-[var(--color-ink)]">Funding gap ladder (cheapest first)</h2>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">
+          Explore all non-borrowing options in order: hospital discounts, challengeable deductions, second policies, and emergency savings.
+        </p>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="cov-share" className="text-xs font-semibold text-[var(--color-ink-2)]">Total out-of-pocket needed (₹)</label>
+            <input id="cov-share" type="number" min={0} className={field} value={form.family_share} onChange={(e) => setForm({ ...form, family_share: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="cov-savings" className="text-xs font-semibold text-[var(--color-ink-2)]">Available savings (₹)</label>
+            <input id="cov-savings" type="number" min={0} className={field} value={form.savings_available} onChange={(e) => setForm({ ...form, savings_available: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="cov-challenge" className="text-xs font-semibold text-[var(--color-ink-2)]">Contestable deductions from audit (₹)</label>
+            <input id="cov-challenge" type="number" min={0} className={field} value={form.challengeable_amount} onChange={(e) => setForm({ ...form, challengeable_amount: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="cov-govt" className="text-xs font-semibold text-[var(--color-ink-2)]">Govt scheme / PMJAY cover (₹)</label>
+            <input id="cov-govt" type="number" min={0} className={field} value={form.govt_scheme_cover} onChange={(e) => setForm({ ...form, govt_scheme_cover: e.target.value })} />
+          </div>
         </div>
-        {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
-        <button type="button" onClick={runLadder} disabled={busy} className="mt-4 w-full rounded-xl bg-indigo-700 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-40">
-          {busy ? 'Building…' : 'Build my ladder'}
-        </button>
+
+        {error && <p className="mt-3 text-xs text-[var(--color-danger)]">{error}</p>}
+
+        <Button
+          disabled={busy}
+          onClick={runLadder}
+          className="mt-5"
+        >
+          {busy ? 'Computing ladder…' : 'Calculate funding sequence'}
+        </Button>
       </section>
 
       {ladder && (
-        <section className="space-y-2">
-          {ladder.steps.map((s) => (
-            <div key={s.key} className={`rounded-2xl border p-4 ${s.applied > 0 ? 'border-indigo-200 bg-indigo-50/60' : 'border-slate-200 bg-white opacity-60'}`}>
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-900">Rung {s.rung}: {s.label}</p>
-                <span className={`text-sm font-bold ${s.applied > 0 ? 'text-indigo-700' : 'text-slate-300'}`}>{inr(s.applied)}</span>
-              </div>
-              <p className="mt-1 text-xs text-slate-500">{s.note}</p>
-            </div>
-          ))}
-          <div className={`rounded-2xl p-4 text-white ${ladder.loan_needed ? 'bg-slate-900' : 'bg-emerald-600'}`}>
-            <p className="text-sm font-bold">{ladder.loan_needed ? `Loan needed: only ${inr(ladder.unfunded_remainder)}` : 'Gap fully funded without any loan'}</p>
-            <p className="mt-0.5 text-xs opacity-80">{ladder.loan_needed ? 'Compare offers on total cost below — never on EMI alone.' : 'The ladder covered everything. Keep the buffer intact.'}</p>
-          </div>
-        </section>
-      )}
-
-      {loanNeeded && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-900">Compare loan offers on total cost</h2>
-          <p className="mt-1 text-xs text-slate-500">Borrowing exactly {inr(principal)}. Same tenure, different APR — see what interest really costs.</p>
-          <div className="mt-3 space-y-2">
-            {OFFERS.map((o) => {
-              const r = 0
-              const approxInterest = o.apr === 0 ? 0 : Math.round(principal * (o.apr / 100) * (tenure / 24))
-              return (
-                <button
-                  key={o.name}
-                  type="button"
-                  onClick={() => { setApr(o.apr); setLoan(null); setPrepay(null) }}
-                  className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
-                    apr === o.apr ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  <span>
-                    <span className="block font-semibold text-slate-800">{o.name}</span>
-                    <span className="block text-slate-500">{o.note}</span>
-                  </span>
-                  <span className="text-right">
-                    <span className="block font-bold text-slate-900">{o.apr}% p.a.</span>
-                    <span className="block text-[10px] text-slate-400">≈ {inr(approxInterest + r)} interest</span>
-                  </span>
-                </button>
-              )
-            })}
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)] space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[var(--color-ink)]">Priority funding sequence</h3>
+            <span className="rounded-[var(--radius-pill)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] px-2.5 py-0.5 text-xs font-semibold font-mono text-[var(--color-ink)]">
+              Remaining: {inr(ladder.unfunded_remainder)}
+            </span>
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
-            <label className="flex-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Tenure: {tenure} months</span>
-              <input type="range" min={3} max={36} value={tenure} onChange={(e) => setTenure(Number(e.target.value))} className="w-full accent-indigo-700" />
-            </label>
-            <button type="button" onClick={createLoan} disabled={busy} className="rounded-full bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50">
-              Show exact schedule
-            </button>
-          </div>
-
-          {loan && (
-            <div className="mt-4 rounded-xl bg-slate-900 p-4 text-white">
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div><p className="text-[10px] uppercase text-slate-400">EMI</p><p className="text-base font-bold">{inr(loan.emi)}</p></div>
-                <div><p className="text-[10px] uppercase text-slate-400">Total interest</p><p className="text-base font-bold">{inr(loan.total_interest)}</p></div>
-                <div><p className="text-[10px] uppercase text-slate-400">Tenure</p><p className="text-base font-bold">{loan.tenure_months} mo</p></div>
-              </div>
-              <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-medium text-indigo-300">Show month-by-month schedule</summary>
-                <div className="mt-2 max-h-48 overflow-y-auto rounded-lg bg-slate-800 p-2 font-mono text-[10px] leading-relaxed">
-                  {loan.schedule.map((r) => (
-                    <div key={r.month} className="flex justify-between">
-                      <span>M{r.month}</span><span>EMI {inrFull(r.emi)}</span><span>int {inrFull(r.interest)}</span><span>bal {inrFull(r.balance_after)}</span>
-                    </div>
-                  ))}
+          <div className="space-y-2">
+            {ladder.steps.map((s) => (
+              <div key={s.rung} className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[var(--color-ink)]">{s.rung}. {s.label}</span>
+                  <span className="font-mono font-bold text-[var(--color-ink)]">Applied: {inr(s.applied)}</span>
                 </div>
-              </details>
+                <p className="mt-1 text-[var(--color-muted)]">{s.note}</p>
+                <p className="mt-1 font-mono text-[var(--color-ink-2)]">Remaining gap after step: {inr(s.remaining_after)}</p>
+              </div>
+            ))}
+          </div>
+
+          {loanNeeded ? (
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-warning)]/30 bg-[var(--color-warning-soft)] p-4 text-xs text-[var(--color-warning-ink)] space-y-3">
+              <p className="font-bold">
+                Unfunded remainder: {inr(principal)}. If borrowing, compare offers strictly by total cost.
+              </p>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                {OFFERS.map((o) => (
+                  <div key={o.name} className="rounded-[var(--radius-sm)] border border-[var(--color-warning)]/30 bg-[var(--color-surface-white)] p-3 text-[var(--color-ink)]">
+                    <p className="font-semibold">{o.name}</p>
+                    <p className="font-mono text-xs text-[var(--color-muted)]">APR: {o.apr}%</p>
+                    <p className="mt-1 text-[11px] text-[var(--color-muted)]">{o.note}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <label className="font-medium text-[var(--color-ink)]">
+                  Simulate APR (%):
+                  <input
+                    type="number"
+                    min={0}
+                    max={48}
+                    value={apr}
+                    onChange={(e) => setApr(Number(e.target.value))}
+                    className="ml-2 w-16 rounded-[var(--radius-sm)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-2 py-1 font-mono"
+                  />
+                </label>
+                <label className="font-medium text-[var(--color-ink)]">
+                  Tenure (months):
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={tenure}
+                    onChange={(e) => setTenure(Number(e.target.value))}
+                    className="ml-2 w-16 rounded-[var(--radius-sm)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-2 py-1 font-mono"
+                  />
+                </label>
+                <Button size="xs" disabled={busy} onClick={calculateLoan}>
+                  Calculate loan schedule
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-accent)]/30 bg-[var(--color-accent-soft)] p-4 text-xs font-semibold text-[var(--color-ink)]">
+              Full gap covered by non-debt resources. No borrowing needed.
             </div>
           )}
         </section>
       )}
 
       {loan && (
-        <section className="rounded-2xl border border-teal-200 bg-teal-50 p-4">
-          <h2 className="text-sm font-semibold text-teal-900">The recovery loop</h2>
-          <p className="mt-1 text-xs text-teal-800">
-            If the challenged {inr(22000)} comes back, prepaying the loan is the fastest way to turn recovery into savings.
-          </p>
-          {!recovered ? (
-            <button type="button" onClick={simulateRecovery} disabled={busy} className="mt-3 rounded-full bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
-              Simulate: insurer credits ₹22,000 (demo)
-            </button>
-          ) : (
-            <>
-              <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-medium text-teal-900">₹22,000 credited. Now prepay after EMI 2 — EMI stays the same, tenure shrinks.</p>
-              <button type="button" onClick={doPrepay} disabled={busy} className="mt-2 rounded-full bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
-                {busy ? 'Calculating…' : 'Prepay ₹22,000 after EMI 2'}
-              </button>
-            </>
-          )}
-          {prepay && (
-            <div className="mt-3 rounded-xl bg-white p-4">
-              <p className="text-center text-2xl font-bold text-teal-700">{inr(prepay.interest_saved)} saved</p>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-                <div><p className="text-[10px] uppercase text-slate-400">Interest before</p><p className="font-bold text-slate-800">{inr(prepay.original_total_interest)}</p></div>
-                <div><p className="text-[10px] uppercase text-slate-400">Interest after</p><p className="font-bold text-slate-800">{inr(prepay.revised_total_interest)}</p></div>
-                <div><p className="text-[10px] uppercase text-slate-400">Tenure</p><p className="font-bold text-slate-800">{prepay.revised_tenure_months} mo</p></div>
-              </div>
+        <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)] space-y-4">
+          <h3 className="text-sm font-bold text-[var(--color-ink)]">Simulated loan summary</h3>
+          <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Monthly EMI</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{inr(loan.emi)}</p>
             </div>
-          )}
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Tenure</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{loan.tenure_months} mo</p>
+            </div>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Total interest</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{inr(loan.total_interest)}</p>
+            </div>
+            <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-3">
+              <p className="text-xs text-[var(--color-muted)]">Total repayment</p>
+              <p className="text-base font-bold font-mono text-[var(--color-ink)]">{inr(loan.total_paid)}</p>
+            </div>
+          </div>
+
+          <div className="rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4">
+            <h4 className="text-xs font-bold text-[var(--color-ink)]">Early prepayment simulation</h4>
+            <p className="mt-1 text-xs text-[var(--color-muted)]">
+              Simulate recovering wrongly withheld claim amounts after discharge and prepaying principal in Month 2.
+            </p>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={busy}
+              onClick={simulatePrepayment}
+              className="mt-3"
+            >
+              Simulate early prepayment
+            </Button>
+
+            {prepay && (
+              <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono sm:grid-cols-3">
+                <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface-white)] p-2">
+                  <span className="text-[var(--color-muted)] block text-[11px]">Revised tenure:</span>
+                  <span className="font-bold">{prepay.revised_tenure_months} months</span>
+                </div>
+                <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface-white)] p-2">
+                  <span className="text-[var(--color-muted)] block text-[11px]">Interest saved:</span>
+                  <span className="font-bold text-[var(--color-accent-deep)]">{inr(prepay.interest_saved)}</span>
+                </div>
+                <div className="rounded-[var(--radius-sm)] bg-[var(--color-surface-white)] p-2 col-span-2 sm:col-span-1">
+                  <span className="text-[var(--color-muted)] block text-[11px]">Revised total interest:</span>
+                  <span className="font-bold">{inr(prepay.revised_total_interest)}</span>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">3-question money check</h2>
-        {quizStep >= QUIZ.length ? (
-          <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">All three answered. You borrow smarter than most loan apps want you to.</p>
-        ) : (
-          <>
-            <p className="mt-2 text-xs font-medium text-slate-700">{quizStep + 1}/{QUIZ.length}. {quiz.q}</p>
-            <div className="mt-2 space-y-1.5">
-              {quiz.options.map((o, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setQuizPicked(i)}
-                  className={`w-full rounded-xl border px-3 py-2 text-left text-xs ${
-                    quizPicked === i ? 'border-indigo-400 bg-indigo-50 font-medium' : 'border-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
-            {quizPicked !== null && (
-              <div className="mt-2">
-                <p className={`text-xs font-semibold ${quizPicked === quiz.answer ? 'text-emerald-700' : 'text-rose-700'}`}>
-                  {quizPicked === quiz.answer ? 'Correct.' : 'Not quite.'}
-                </p>
-                <p className="mt-0.5 text-xs text-slate-600">{quiz.why}</p>
-                <button
-                  type="button"
-                  onClick={() => { setQuizStep(quizStep + 1); setQuizPicked(null) }}
-                  className="mt-2 rounded-full bg-indigo-700 px-4 py-1.5 text-xs font-semibold text-white"
+      <section className="rounded-[var(--radius-card)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] p-5 shadow-[var(--shadow-card)]">
+        <h3 className="text-sm font-bold text-[var(--color-ink)]">Borrower self-defense check</h3>
+        <p className="mt-1 text-xs text-[var(--color-muted)]">Test key knowledge before signing any medical financing agreement.</p>
+
+        <div className="mt-4 rounded-[var(--radius-input)] border border-[var(--color-rule-subtle)] bg-[var(--color-paper-2)] p-4 text-xs">
+          <p className="font-semibold text-[var(--color-ink)]">{QUIZ[quizStep].q}</p>
+          <div className="mt-3 space-y-2">
+            {QUIZ[quizStep].options.map((opt, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setQuizPicked(i)}
+                className={`block w-full rounded-[var(--radius-sm)] border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] ${
+                  quizPicked === i
+                    ? 'border-[var(--color-accent)] bg-[var(--color-surface-white)] font-semibold text-[var(--color-ink)]'
+                    : 'border-[var(--color-rule-subtle)] bg-[var(--color-surface-white)] text-[var(--color-ink-2)] hover:border-[var(--color-rule)]'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+
+          {quizPicked !== null && (
+            <div className="mt-3 space-y-2">
+              <p className={`font-semibold ${quizPicked === QUIZ[quizStep].answer ? 'text-[var(--color-accent-deep)]' : 'text-[var(--color-danger-ink)]'}`}>
+                {quizPicked === QUIZ[quizStep].answer ? 'Correct!' : 'Notice:'} {QUIZ[quizStep].why}
+              </p>
+              {quizStep < QUIZ.length - 1 && (
+                <Button
+                  size="xs"
+                  onClick={() => {
+                    setQuizStep(quizStep + 1)
+                    setQuizPicked(null)
+                  }}
                 >
                   Next question
-                </button>
-              </div>
-            )}
-          </>
-        )}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       </section>
     </div>
   )

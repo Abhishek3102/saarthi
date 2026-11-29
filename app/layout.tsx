@@ -1,29 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Schibsted_Grotesk, Instrument_Sans, DM_Mono } from 'next/font/google'
 import { AuthProvider } from '@/lib/auth'
 import './globals.css'
-
-const schibsted = Schibsted_Grotesk({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-schibsted',
-  display: 'swap',
-})
-
-const instrument = Instrument_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-instrument',
-  display: 'swap',
-})
-
-const dmMono = DM_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  variable: '--font-dm-mono',
-  display: 'swap',
-})
 
 export const metadata: Metadata = {
   title: 'Saarthi — From admission to the last EMI, no money surprises',
@@ -61,7 +39,15 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${schibsted.variable} ${instrument.variable} ${dmMono.variable}`}>
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Schibsted+Grotesk:wght@600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="antialiased min-h-screen">
         <AuthProvider>{children}</AuthProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
@@ -69,3 +55,4 @@ export default function RootLayout({
     </html>
   )
 }
+

@@ -12,6 +12,7 @@ export default function RegisterPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -19,7 +20,7 @@ export default function RegisterPage() {
     setBusy(true)
     setError('')
     try {
-      await register(email, password, name)
+      await register({ name, email, password, phone: phone || '9999999999' })
       router.push('/')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Registration failed')
@@ -55,6 +56,17 @@ export default function RegisterPage() {
             className="mt-1 w-full rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 text-sm text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2"
             value={name}
             onChange={(e) => setName(e.target.value)}
+          />
+
+          <label htmlFor="phone" className="mt-4 block text-xs font-semibold text-[var(--color-ink-2)]">Phone number</label>
+          <input
+            id="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="10-digit mobile number"
+            className="mt-1 w-full rounded-[var(--radius-input)] border border-[var(--color-rule)] bg-[var(--color-surface-white)] px-3 py-2 text-sm text-[var(--color-ink)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
           />
 
           <label htmlFor="email" className="mt-4 block text-xs font-semibold text-[var(--color-ink-2)]">Email</label>
