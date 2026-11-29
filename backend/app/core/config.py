@@ -10,9 +10,11 @@ import os
 import secrets
 from pathlib import Path
 
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(_BACKEND_DIR / ".env")
 _SECRET_FILE = _BACKEND_DIR / ".jwt_secret"
 
 
