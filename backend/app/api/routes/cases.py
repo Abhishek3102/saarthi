@@ -12,7 +12,7 @@ from app.core.privacy import consent_anchor_hash, mask_text, sha256_hex
 from app.db.database import MongoSession, get_db
 from app.db.models import Case, ConsentGrant, Document, PrivacyAuditLog, User
 from app.schemas.schemas import CaseIn, DocumentIn, TimerIn
-from app.services import cloudinary_service, document_ai_service, gemini_service
+from app.services import cloudinary_service, document_ai_service, gemini_service, ocria_service
 from app.services.sample_docs import fallback_extraction
 from app.services.notify_service import discharge_breach_message, send_urgent_sms
 
@@ -199,9 +199,9 @@ async def upload_document_file(
     else:
         storage = {"stored": False, "note": "Cloud storage not configured — file was processed in memory only, original not kept."}
 
-    # 2. OCR: Google Document AI with specialised processors when configured
-    #    (Invoice Parser for bills/estimates, general OCR for policies and
-    #    letters); vision model / PDF text layer otherwise.
+    # 2. OCR. Main engine: OCRia-nano-1 — a local CPU model (LiteParse), no
+    #    credentials. Fallbacks: Google Document AI when explicitly configured,
+    #    then the PDF text layer (pypdf) or the vision model for photos.
     is_image = ctype.startswith(IMAGE_MIME_PREFIX)
     is_pdf = ctype == "application/pdf" or name.lower().endswith(".pdf")
     is_text = ctype.startswith("text/") or name.lower().endswith((".txt", ".md"))
@@ -215,29 +215,33 @@ async def upload_document_file(
         ocr_text = data.decode("utf-8", errors="replace")
         ocr_engine = "plain_text"
     else:
-        if document_ai_service.configured(doc_type):
-            parsed = await document_ai_service.process_document(data, ctype, doc_type)
-            if parsed:
-                ocr_text, fields, ocr_engine = parsed["text"], parsed["fields"], "document_ai"
-        if fields is None:
-            if is_image:
-                ocr_text = await gemini_service.ocr_image(data, ctype) or ""
-                ocr_engine = "gemini_vision"
-                if not ocr_text.strip():
-                    raise HTTPException(status_code=502, detail="Could not read the image. Try a clearer photo, or paste the text instead.")
-            else:
-                try:
-                    from io import BytesIO
+        ocria_text = await ocria_service.parse_document_async(data, ctype)
+        if ocria_text and ocria_text.strip():
+            ocr_text, ocr_engine = ocria_text, "ocria-nano"
+        else:
+            if document_ai_service.configured(doc_type):
+                parsed = await document_ai_service.process_document(data, ctype, doc_type)
+                if parsed:
+                    ocr_text, fields, ocr_engine = parsed["text"], parsed["fields"], "document_ai"
+            if fields is None and not ocr_text.strip():
+                if is_image:
+                    ocr_text = await gemini_service.ocr_image(data, ctype) or ""
+                    ocr_engine = "gemini_vision"
+                    if not ocr_text.strip():
+                        raise HTTPException(status_code=502, detail="Could not read the image. Try a clearer photo, or paste the text instead.")
+                else:
+                    try:
+                        from io import BytesIO
 
-                    from pypdf import PdfReader
+                        from pypdf import PdfReader
 
-                    reader = PdfReader(BytesIO(data))
-                    ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
-                except Exception:
-                    ocr_text = ""
-                ocr_engine = "pdf_text_layer"
-                if len(ocr_text.strip()) < 20:
-                    raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")
+                        reader = PdfReader(BytesIO(data))
+                        ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
+                    except Exception:
+                        ocr_text = ""
+                    ocr_engine = "pdf_text_layer"
+                    if len(ocr_text.strip()) < 20:
+                        raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")
     if fields is None:
         fields = _parse_ocr_fields(ocr_text)
 
