@@ -2,13 +2,12 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from pymongo.errors import DuplicateKeyError
 
 from app.api.deps import get_current_user, rate_limit_auth
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
-from app.db.database import get_db
+from app.db.database import MongoSession, get_db
 from app.db.models import User
 from app.schemas.schemas import (
     LoginRequest,
@@ -36,7 +35,7 @@ def _set_cookie(response: Response, token: str) -> None:
 
 
 @router.post("/register", response_model=TokenResponse, status_code=201, dependencies=[Depends(rate_limit_auth)])
-def register(payload: RegisterRequest, response: Response, db: Session = Depends(get_db)):
+def register(payload: RegisterRequest, response: Response, db: MongoSession = Depends(get_db)):
     email = payload.email.lower().strip()
     existing = db.query(User).filter(User.email == email).first()
     if existing:
@@ -53,7 +52,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
     db.add(user)
     try:
         db.commit()
-    except IntegrityError:
+    except DuplicateKeyError:
         db.rollback()
         raise HTTPException(status_code=409, detail="An account with this email already exists")
     db.refresh(user)
@@ -63,7 +62,7 @@ def register(payload: RegisterRequest, response: Response, db: Session = Depends
 
 
 @router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit_auth)])
-def login(payload: LoginRequest, response: Response, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, response: Response, db: MongoSession = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email.lower().strip()).first()
     # Constant-ish work whether or not the user exists (verify against a dummy hash on miss)
     if user is None:
@@ -91,7 +90,7 @@ def me(user: User = Depends(get_current_user)):
 def save_profile(
     payload: ProfileDecisionIn,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: MongoSession = Depends(get_db),
 ):
     """Record the yes/no gate answer. Profile data is stored only if shared."""
     if payload.shared and payload.profile is None:

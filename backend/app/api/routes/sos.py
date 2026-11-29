@@ -2,24 +2,19 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core import persona as persona_engine
 from app.core import sos_engine
-from app.db.database import get_db
-from app.db.models import Calculation, ConsentGrant, Document, LoanEntry, SosPlan, User
+from app.db.database import MongoSession, get_db
+from app.db.models import Calculation, Case, ConsentGrant, Document, LoanEntry, SosPlan, User
 from app.services import gemini_service
 
 router = APIRouter(prefix="/sos", tags=["sos"])
 
 
-def _case_context(db: Session, case_id: str, user: User) -> dict:
-    case = None
-    for c in user.cases:
-        if c.id == case_id:
-            case = c
-            break
+def _case_context(db: MongoSession, case_id: str, user: User) -> dict:
+    case = db.query(Case).filter(Case.id == case_id, Case.user_id == user.id).first()
     if case is None:
         raise HTTPException(status_code=404, detail="Case not found")
     docs = db.query(Document).filter(Document.case_id == case.id).all()
@@ -31,7 +26,7 @@ def _case_context(db: Session, case_id: str, user: User) -> dict:
     return {"case": case, "policy": policy, "latest_estimate": latest_estimate}
 
 
-def _debt_summary(db: Session, user: User) -> dict:
+def _debt_summary(db: MongoSession, user: User) -> dict:
     loans = db.query(LoanEntry).filter(LoanEntry.user_id == user.id, LoanEntry.status == "active").all()
     from app.core import debt_engine
 
@@ -46,7 +41,7 @@ def _debt_summary(db: Session, user: User) -> dict:
 
 
 @router.post("/assess")
-def assess(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def assess(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """One button: read the case, compute the real gap, rank the plan."""
     case_id = str(payload.get("case_id", ""))
     if not case_id:
@@ -112,7 +107,7 @@ def assess(payload: dict, user: User = Depends(get_current_user), db: Session = 
 
 
 @router.post("/execute")
-async def execute(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def execute(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Execute only the steps the user approved; record each consent grant."""
     plan_id = str(payload.get("plan_id", ""))
     approved_keys = list(payload.get("approved_steps", []))

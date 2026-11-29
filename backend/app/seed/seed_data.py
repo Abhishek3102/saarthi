@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.core.privacy import consent_anchor_hash, sha256_hex
 from app.core.security import hash_password
@@ -62,7 +62,7 @@ def _doc(case_id: str, doc_type: str, text: str, extracted: dict) -> Document:
     )
 
 
-def seed(db: Session) -> None:
+def seed(db: MongoSession) -> None:
     if db.query(User).filter(User.is_seeded.is_(True)).first():
         return
 

@@ -5,11 +5,9 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.database import SessionLocal, engine
-from app.db.models import Base
+from app.db.database import MongoSession, ensure_indexes, mongo_db
 from app.api.routes import auth, vault, cases, journey, privacy, saathi, sos, shield, debt
 from app.seed.seed_data import seed
 
@@ -53,15 +51,8 @@ async def validation_handler(_request: Request, exc: RequestValidationError):
 
 @app.on_event("startup")
 def on_startup() -> None:
-    from app.db.database import run_migrations
-
-    run_migrations()
-    Base.metadata.create_all(bind=engine)
-    db: Session = SessionLocal()
-    try:
-        seed(db)
-    finally:
-        db.close()
+    ensure_indexes()
+    seed(MongoSession(mongo_db))
 
 
 @app.get("/health")

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_current_user
 from app.db.database import get_db
@@ -47,7 +47,7 @@ def _readiness(member: VaultMember) -> dict:
 
 
 @router.get("/members")
-def list_members(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_members(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     members = db.query(VaultMember).filter(VaultMember.user_id == user.id).all()
     return [
         {
@@ -60,7 +60,7 @@ def list_members(user: User = Depends(get_current_user), db: Session = Depends(g
 
 
 @router.post("/members", status_code=201)
-def add_member(payload: VaultMemberIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_member(payload: VaultMemberIn, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     member = VaultMember(user_id=user.id, **payload.model_dump())
     db.add(member)
     db.commit()
@@ -69,7 +69,7 @@ def add_member(payload: VaultMemberIn, user: User = Depends(get_current_user), d
 
 
 @router.delete("/members/{member_id}")
-def delete_member(member_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_member(member_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     member = db.get(VaultMember, member_id)
     if not member or member.user_id != user.id:
         raise HTTPException(status_code=404, detail="Member not found")

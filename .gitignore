@@ -16,8 +16,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files (samples are committed)
 .env*
+!*.env.sample
+!*.sample
 
 # vercel
 .vercel

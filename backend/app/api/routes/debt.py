@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from app.db.database import MongoSession
 
 from app.api.deps import get_current_user
 from app.core import debt_engine, persona as persona_engine
@@ -12,7 +12,7 @@ from app.db.models import HarassmentLog, LoanEntry, User
 router = APIRouter(prefix="/debt", tags=["debt"])
 
 
-def _active_loans(db: Session, user: User) -> list[LoanEntry]:
+def _active_loans(db: MongoSession, user: User) -> list[LoanEntry]:
     return (
         db.query(LoanEntry)
         .filter(LoanEntry.user_id == user.id, LoanEntry.status == "active")
@@ -22,7 +22,7 @@ def _active_loans(db: Session, user: User) -> list[LoanEntry]:
 
 
 @router.get("/overview")
-def overview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def overview(user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Everything the Radar UI needs in one call."""
     loans = _active_loans(db, user)
     profile = user.profile_json or {}
@@ -61,7 +61,7 @@ def overview(user: User = Depends(get_current_user), db: Session = Depends(get_d
 
 
 @router.post("/loans")
-def add_loan(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_loan(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     amount = float(payload.get("amount") or 0)
     if amount <= 0:
         raise HTTPException(status_code=422, detail="Loan amount must be positive.")
@@ -86,7 +86,7 @@ def add_loan(payload: dict, user: User = Depends(get_current_user), db: Session 
 
 
 @router.delete("/loans/{loan_id}")
-def close_loan(loan_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def close_loan(loan_id: str, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     loan = db.query(LoanEntry).filter(LoanEntry.id == loan_id, LoanEntry.user_id == user.id).first()
     if loan is None:
         raise HTTPException(status_code=404, detail="Loan not found")
@@ -96,7 +96,7 @@ def close_loan(loan_id: str, user: User = Depends(get_current_user), db: Session
 
 
 @router.post("/harassment")
-def log_harassment(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def log_harassment(payload: dict, user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     entry = HarassmentLog(
         user_id=user.id,
         lender=str(payload.get("lender", ""))[:120],
@@ -111,7 +111,7 @@ def log_harassment(payload: dict, user: User = Depends(get_current_user), db: Se
 
 
 @router.get("/grievance")
-def grievance(lender: str = "", user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def grievance(lender: str = "", user: User = Depends(get_current_user), db: MongoSession = Depends(get_db)):
     """Draft the RBI-2025 grievance letter from the harassment diary."""
     incidents = (
         db.query(HarassmentLog)
