@@ -40,6 +40,9 @@ class Field:
     def is_(self, other):
         return {self.name: other}
 
+    def in_(self, values):
+        return {self.name: {"$in": list(values)}}
+
     def asc(self):
         return [(self.name, 1)]
 
@@ -147,8 +150,9 @@ class Document(Doc):
 
     FIELDS = {
         "id": new_id,
+        "user_id": "",   # owner; set for EXPLAIN docs, derived from case for others
         "case_id": "",
-        "doc_type": "",  # POLICY | ESTIMATE | FINAL_BILL | APPROVAL_LETTER
+        "doc_type": "",  # POLICY | ESTIMATE | FINAL_BILL | APPROVAL_LETTER | EXPLAIN
         "raw_file_url": "",
         "redacted_text": "",
         "masked_fields": list,

@@ -1,0 +1,53 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1016 >>
+stream
+BT
+/F1 10 Tf
+50 780 Td
+14 TL
+(HOSPITAL PROVISIONAL COST ESTIMATE \\(ALTERNATIVE HOSPITAL\\)) '
+(Hospital: Apollo Spectra Hospital, Mumbai) '
+(Patient Name: Sunita Sharma) '
+(Diagnosis / Procedure: Laparoscopic Cholecystectomy \\(Gallbladder Removal\\)) '
+(Estimated Stay: 3 Days \\(Twin-Sharing Room\\)) '
+(Date: 10 January 2026) '
+() '
+(ESTIMATED BREAKDOWN:) '
+(1. Room & Nursing Charges \\(Twin-Sharing @ Rs. 4,500/day x 3 days\\): Rs. 13,500) '
+(2. Surgeon, Anesthetist & OT Charges \\(Package\\): Rs. 72,000) '
+(3. Medicines, Surgical Consumables & Implants: Rs. 32,000) '
+(4. Pre-operative & Post-operative Diagnostics / Lab Tests: Rs. 11,500) '
+(5. Registration & Admin Fees \\(Non-payable\\): Rs. 2,500) '
+() '
+(TOTAL ESTIMATED BILL: Rs. 1,31,500 \\(One Lakh Thirty-One Thousand Five Hundred Only\\)) '
+() '
+(NOTES:) '
+(- Twin-sharing room is within standard Rs. 5,000/day policy limits, avoiding proportionate deductions.) '
+(- 20% advance deposit required at admission if cashless approval is pending.) '
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+500
+%%EOF

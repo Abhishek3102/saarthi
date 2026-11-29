@@ -41,3 +41,12 @@ Location: `test_files/`
 - **What it tests**:
   - Cashless authorization summary (Rs. 98,500 approved out of Rs. 1,66,000)
   - Explains deduction codes and triggers the Rejection Shield / Appeal generator
+
+---
+
+## 5. Personal Medical Loan Agreement (`LOAN_AGREEMENT`)
+- **File**: `test_files/5_medical_loan_agreement.txt` (or `test_files/5_medical_loan_agreement.pdf`)
+- **What it tests**:
+  - Medical borrowing contract from QuickCredit NBFC (Rs. 1,50,000)
+  - Identifies 28.5% APR interest, upfront deductions, and foreclosure lock-ins
+  - Tests comparative analysis between insurance claim shortfall and high-interest borrowing liabilities

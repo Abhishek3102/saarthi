@@ -13,6 +13,7 @@ const NAV = [
   { href: '/sos', label: 'Money SOS' },
   { href: '/radar', label: 'Debt Radar' },
   { href: '/vault', label: 'Cover Vault' },
+  { href: '/explain', label: 'Explain Docs' },
   { href: '/privacy', label: 'Privacy' },
 ]
 

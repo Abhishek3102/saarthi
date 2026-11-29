@@ -89,8 +89,10 @@ def mask_text(text: str, keep_fields: set[str] | None = None) -> tuple[str, list
     return out, spans
 
 
-def sha256_hex(data: str) -> str:
-    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+def sha256_hex(data: str | bytes) -> str:
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    return hashlib.sha256(data).hexdigest()
 
 
 def consent_anchor_hash(redacted_text: str, consent_timestamp_iso: str, shared_fields: list[str]) -> str:

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 
 from app.core.config import settings
 from app.db.database import MongoSession, ensure_indexes, mongo_db
-from app.api.routes import auth, vault, cases, journey, privacy, saathi, sos, shield, debt
+from app.api.routes import auth, vault, cases, journey, privacy, saathi, sos, shield, debt, explain
 from app.seed.seed_data import seed
 
 app = FastAPI(
@@ -69,3 +69,4 @@ app.include_router(saathi.router, prefix="/api")
 app.include_router(sos.router, prefix="/api")
 app.include_router(shield.router, prefix="/api")
 app.include_router(debt.router, prefix="/api")
+app.include_router(explain.router, prefix="/api")

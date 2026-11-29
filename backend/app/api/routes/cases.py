@@ -244,6 +244,14 @@ async def upload_document_file(
                         ocr_text = "\n".join((page.extract_text() or "") for page in reader.pages)
                     except Exception:
                         ocr_text = ""
+                    if len(ocr_text.strip()) < 20:
+                        try:
+                            import re
+                            matches = re.findall(rb"\((.*?)\)\s*Tj", data)
+                            if matches:
+                                ocr_text = "".join(m.decode("latin1", errors="ignore") for m in matches).strip()
+                        except Exception:
+                            pass
                     ocr_engine = "pdf_text_layer"
                     if len(ocr_text.strip()) < 20:
                         raise HTTPException(status_code=422, detail="This PDF has no readable text layer (it is a scan). Upload a photo of the pages or paste the text.")

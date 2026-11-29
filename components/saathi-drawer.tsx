@@ -27,6 +27,7 @@ const QUICK_CHIPS = [
   'What deductions can the insurer make?',
   'Show my funding gap',
   'Start the discharge timer',
+  'Explain my insurance policy in simple terms',
   'What can you do?',
 ]
 
